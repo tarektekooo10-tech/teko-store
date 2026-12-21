@@ -481,9 +481,10 @@ let cords=true;
 const cordName=v=>v===false?'بدون حبال':'بحبال';
 function prefetchSelectedColor(){}
 function loadImages(){Garment.ready.then(drawBackground).catch(()=>{$('photoLoading').textContent='تعذّر تحميل خامة الهودي. حدّث الصفحة.'})}
+function currentHoodieColor(name){return name==='رمادي أزرق'?'رمادي حديدي':name}
 function loadRealPhoto(name,v){return Garment.still(COLORS.find(c=>c[0]===name)[1],v,cords)}
 const SIZES={M:[60,70,58],L:[62,72,60],XL:[64,74,62],'2XL':[66,76,64],'3XL':[68,78,66]};
-const COLORS=[['أوف وايت','#e7e7e1'],['عنابي','#551c2c'],['أخضر بترولي','#14302c'],['كريمي بيج','#e5d8c3'],['بني شوكولاتة','#402a29'],['رمادي فاتح','#d5d3cf'],['رمادي أزرق','#77858a'],['بيبي بينك','#efbde1'],['أسود','#1d1d24']];
+const COLORS=[['أوف وايت','#e7e7e1'],['عنابي','#551c2c'],['أخضر بترولي','#14302c'],['كريمي بيج','#e5d8c3'],['بني شوكولاتة','#402a29'],['رمادي فاتح','#d5d3cf'],['رمادي حديدي','#77858a'],['بيبي بينك','#efbde1'],['أسود','#1d1d24']];
 const DEFAULT_GALLERY=[{id:'g1',name:'TEKO BOLD',text:'TEKO'},{id:'g2',name:'STREET ENERGY',text:'STREET'},{id:'g3',name:'YOUR STYLE',text:'YOUR STYLE'},{id:'g4',name:'NO LIMITS',text:'NO LIMITS'}];
 const PRINT_LIMITS={width:40,height:60};
 const DEFAULT={price:650,discount:0,gallery:DEFAULT_GALLERY,orders:[]};
@@ -2131,7 +2132,7 @@ window.TEKO_ONLY.bind();renderAll();renderPrice();renderGallery();renderOrders()
     if(!Array.isArray(record.designs)||record.designs.length>70||!record.designs.every(validItem))
      throw Error('Draft validation failed');
     designs=record.designs.map(d=>({...d}));
-    const chosen=COLORS.find(c=>c[0]===record.color);
+    const chosen=COLORS.find(c=>c[0]===currentHoodieColor(record.color));
     cords=record.cords!==false;
     if(chosen)color=chosen;else notify('اللون السابق مبقاش متاح، اختار درجة جديدة قبل الطلب');
     if(Object.prototype.hasOwnProperty.call(SIZES,record.size))size=record.size;
@@ -2709,7 +2710,7 @@ $("addToCartBtn").addEventListener("click",add);
 $("cartProceedBtn").addEventListener("click",proceed);
 $("cartReturnBtn").addEventListener("click",()=>{setCartMode(false);location.hash="#studio";route()});
 (async()=>{
- try{const saved=await read();items=Array.isArray(saved)?saved.filter(validItem).slice(0,MAX_LINES):[];
+ try{const saved=await read();items=Array.isArray(saved)?saved.map(item=>item?.color==='رمادي أزرق'?{...item,color:currentHoodieColor(item.color)}:item).filter(validItem).slice(0,MAX_LINES):[];
   ready=true;renderCart();
  }catch(error){ready=false;renderCart();$("cartSavedNote").textContent=
   "الحفظ المحلي غير متاح: "+(error.message||"افتح الموقع خارج الوضع الخفي");}
