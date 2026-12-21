@@ -617,6 +617,7 @@ function drawBackground(){
  ctx.clearRect(0,0,1122,1402);
  printCtx.clearRect(0,0,printCanvas.width,printCanvas.height);
  ctx.drawImage(loadRealPhoto(color[0],view),0,0);
+ tekoLightStudio(canvas,color[1],Garment.angles[view]);
  $('photoLoading').hidden=true;
  $('hoodCord').value=cords?'yes':'no';
  scheduleInk();
@@ -2183,6 +2184,83 @@ window.TEKO_ONLY.bind();renderAll();renderPrice();renderGallery();renderOrders()
 
 ;
 // -------- orbit.js --------
+// Display-only studio. No background is drawn into the garment or print canvases.
+function tekoLightStudio(src,tint,yaw=0,pitch=0,zoom=1,offset=0){
+ if(!src.parentElement)return;
+ let scene=src.tekoLighting;
+ if(!scene){
+  const still=src.id==='hoodCanvas';
+  const panel=still?src.closest('.stagewrap'):document.createElement('div');
+  if(!panel)return;
+  if(!still){
+   panel.className='tekoSpinRoom';
+   src.before(panel);panel.append(src);
+  }
+  panel.classList.add('tekoRoom');
+  const floor=document.createElement('div'),shade=document.createElement('i'),mirror=document.createElement('canvas');
+  floor.className='tekoGround';floor.setAttribute('aria-hidden','true');
+  mirror.width=500;mirror.height=64;
+  floor.append(shade,mirror);
+  src.before(floor);
+  scene=src.tekoLighting={panel,floor,shade,mirror};
+  if(!document.getElementById('tekoRoomLight')){
+   const style=document.createElement('style');style.id='tekoRoomLight';
+   style.textContent=`
+#editor .stagewrap.tekoRoom:before{display:none}
+#editor .stagewrap.tekoRoom,#orbit360 .tekoRoom,#variant .tekoRoom{
+ isolation:isolate;position:relative;overflow:hidden;border-radius:17px;
+ background-color:#8d898d;
+ transition:background-color .48s ease
+}
+#editor .stagewrap.tekoRoom,#orbit360 .tekoRoom,#variant .tekoRoom{
+ background:
+ linear-gradient(90deg,#e31d39,transparent) left 82%/12% 2px no-repeat,
+ linear-gradient(270deg,#e31d39,transparent) right 82%/12% 2px no-repeat,
+ radial-gradient(ellipse 67% 12% at 50% 91%,#fff7,transparent 90%),
+ linear-gradient(180deg,transparent 73%,#09060d1f 81.8%,#fff2 82.2%,transparent 85%,#0b091443),
+ radial-gradient(ellipse 49% 85% at 47% 38%,#fff7,transparent 95%),
+ linear-gradient(119deg,transparent 6%,#ffffff25 18%,transparent 32%),
+ radial-gradient(ellipse 42% 57% at 103% 62%,#d712372a,transparent),
+ radial-gradient(ellipse 83% 90% at 48% 55%,transparent 44%,#0c091251 100%),
+ #8d898d
+}
+#orbit360 .tekoSpinRoom,#variant .tekoSpinRoom{width:min(100%,48vh);margin:8px auto}
+#variant .tekoSpinRoom{width:min(100%,43vh)}
+#orbit360 .tekoSpinRoom>canvas,#variant .tekoSpinRoom>canvas{position:relative;margin:0;width:100%;background:transparent;z-index:1}
+.tekoRoom .tekoGround{position:absolute;inset:0;pointer-events:none;overflow:hidden;transition:opacity .15s}
+.tekoRoom .tekoGround i{position:absolute;top:92.5%;left:50%;width:82%;height:6%;border-radius:100%;background:radial-gradient(ellipse closest-side,#0a0712ab,#0b061950 48%,transparent 100%);transform-origin:center;filter:blur(2px)}
+#editor #photo .tekoGround canvas,#orbit360 .tekoGround canvas,#variant .tekoGround canvas{
+ display:block;position:absolute;inset:93% 0 auto;margin:0;width:100%;height:10%;background:transparent;border-radius:0;filter:blur(2px);opacity:.23;pointer-events:none;
+ -webkit-mask-image:linear-gradient(black,transparent 70%);mask-image:linear-gradient(black,transparent 70%)
+}
+#editor .stagewrap.zoom-print .tekoGround{display:none}
+@media(prefers-reduced-motion:reduce){.tekoRoom,.tekoRoom .tekoGround{transition:none!important}}
+`;
+   document.head.append(style);
+  }
+ }
+ const {panel,floor,shade,mirror}=scene;
+ if(scene.tint!==tint){
+  scene.tint=tint;
+  const palette={'#e7e7e1':'#505663','#551c2c':'#cab6b4','#14302c':'#a6bdb8','#e5d8c3':'#564f54','#402a29':'#cbb8a9','#d5d3cf':'#494f5c','#77858a':'#d4c9bd','#efbde1':'#554758','#1d1d24':'#b6bcc8'};
+  panel.style.backgroundColor=palette[tint]||'#9b9394';
+ }
+ const side=Math.sin(yaw),tilt=Math.abs(Math.sin(pitch));
+ const width=1-.53*side*side,shift=3*side+offset*100;
+ const opacity=Math.max(0,1-(zoom-1)*6);
+ floor.style.opacity=opacity;
+ if(!opacity)return;
+ shade.style.transform='translate(-50%,-50%) translateX('+shift+'%) scale('+width+','+(1+.65*tilt)+')';
+ shade.style.opacity=1-.58*tilt;
+ const strength=.23*Math.max(0,1-tilt*1.6);
+ mirror.style.opacity=strength;
+ if(strength){
+  const g=mirror.getContext('2d');
+  g.setTransform(1,0,0,-1,0,64);g.clearRect(0,0,500,64);
+  g.drawImage(src,0,src.height*.717,src.width,src.height*.183,0,0,500,64);
+ }
+}
+
 function orbitControls(cv,options){
  let yaw=0,pitch=0,zoom=1,pan=0,offset=0,frame=0,drag=null;
  const touches=new Map(),bound=(v,n)=>Math.max(-n,Math.min(v,n));
@@ -2196,6 +2274,7 @@ function orbitControls(cv,options){
    if(fast)args[3]=Math.min(width,768);
    Garment.draw(cv,...args);
   }
+  tekoLightStudio(cv,o.tint,yaw,pitch,zoom,offset);
  }
  function refresh(){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>paint(true))}
  function center(){
