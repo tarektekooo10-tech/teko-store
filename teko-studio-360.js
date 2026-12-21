@@ -77,7 +77,7 @@ function tube(fn,r,part=0,n=60,ao=1){
  });
 }
 // Orthographic cross sections in reference-camera pixels. Each row is y, half-width, depth and offset.
-const cloth=[[242,165,99,0],[280,219,126,0],[340,276,150,2],[450,289,157,6],[580,291,169,13],[730,292,183,17],[900,299,198,24],[1040,304,200,24],[1122,301,194,23],[1140,295,187,22],[1154,290,184,22],[1239,282,173,21],[1247,277,170,21]];
+const cloth=[[235,121,99,0],[269,215,126,0],[340,276,150,2],[450,289,157,6],[580,291,169,13],[730,292,183,17],[900,299,198,24],[1040,304,200,24],[1122,301,194,23],[1140,295,187,22],[1154,290,184,22],[1239,282,173,21],[1247,277,170,21]];
 const arms=[[291,2,8,207,1],[307,39,64,238,1],[345,59,85,267,0],[395,69,94,291,2],[465,78,104,324,2],[540,83,111,343,5],[685,93,115,365,7],[820,98,110,384,11],[892,100,108,394,14],[954,96,101,397,16],[1009,103,95,399,22],[1053,105,99,402,28],[1082,99,98,399,28],[1101,94,88,391,30],[1143,89,82,389,30],[1163,79,69,389,30],[1174,66,65,389,30],[1247,60,60,389,30],[1253,54,56,389,30]];
 function profile(table,y){
  let j=1;while(j<table.length-1&&table[j][0]<y)j++;
@@ -93,60 +93,58 @@ function section(table,part,sign){
   let x=(sleeve?sign*offset:0)+s*(rx+.35*crease),z=(sleeve?z0:offset)+c*(rz+crease);
   if(part===1)z+=c*2*sin(15*t+y/127);
   if(part===4&&c>0)z+=max(0,1-abs(x)/180)*bell((y-308)/46)*29;
-  return [x/1122,(y+(part===1?max(0,325-y)*.965*max(0,c)**1.6:0))/1122,z/1122,1];
+  return [x/1122,(y+(part===1?max(0,325-y)*.965*(abs(c)**1.6):0))/1122,z/1122,1];
  })
 }
-section(cloth,1,0);section(arms,2,1);section(arms,3,-1);// Continuous folded hood: neck lining, recessed opening, rolled binding, draped back.
-function drapedHood(){
- // radius, front height/depth, back height/depth, side drop, ambient light
+section(cloth,1,0);section(arms,2,1);section(arms,3,-1);// Raised hood. Sections follow the face binding, crown and nape of a hollow shell.
+function raisedHood(){
+ // half width, top, lower edge, brow depth, chin depth, cheek setback, occlusion
  const rows=[
- [0,262,0,262,0,0,.26],
- [80,245,74,234,-74,0,.39],
- [134,260,109,221,-102,0,.48],
- [145,262,117,204,-116,0,.66],
- [147,263,122,198,-120,1,.5],
- [149,267,125,187,-125,3,.56],
- [154,272,134,152,-126,6,.61],
- [161,280,142,124,-117,9,.63],
- [169,284,151,115,-112,12,.83],
- [178,291,162,108,-110,12,1.04],
- [185,300,168,108,-122,13,1.06],
- [187,304,167,110,-128,14,.91],
- [188,306,166,112,-132,14,.96],
- [193,311,162,122,-151,14,1],
- [198,316,153,154,-185,17,.92],
- [197,317,146,174,-199,16,.61],
- [202,319,143,183,-208,16,.76],
- [218,322,140,209,-221,19,.98],
- [225,319,133,235,-226,21,.89],
- [214,314,122,246,-222,21,.63],
- [222,310,111,264,-228,22,.78],
- [230,305,98,298,-231,22,.93],
- [201,300,79,334,-225,16,.87],
- [168,299,38,378,-214,6,.82],
- [140,310,-55,407,-199,6,.78],
- [104,359,-116,429,-181,3,.83],
- [57,402,-136,446,-169,0,.77],
- [0,449,-157,449,-157,0,.63]];
- const columns=rows[0].map((_,i)=>rows.map(r=>r[i]));
- surface(144,120,7,(u,v)=>{
-  const [radius,fy,fz,by,bz,drop,shade]=columns.map(col=>path(col,v));
-  const a=u*tau,s=sin(a),c=cos(a),k=(1-c)*.5,w=radius/200;
-  const rim=bell((v-.37)/.27),taper=bell((v-.78)/.2);
-  const edge=abs(s),front=max(c,0),rear=max(-c,0);
-  const fold=sin(a*5+v*5)+.48*sin(8*a-3*v)+.23*sin(13*a+v*8);
-  const seam=bell(s*62)*rear;
-  let x=radius*s*(1+.024*fold-.1*front**3*rim)+5*w*sin(v*8);
-  let y=w*rim*(21*rear**7+11*sin(3*a+.7)*rear+12*s*front+9*front**12)+fy+(by-fy)*k+w*(drop*edge*edge+6*fold+rim*(9*front**8-21*s*s*front+9*s)+6*taper*sin(4*a));
-  let z=10*rim*w*rear*sin(5*a+.32)+w*front*(27*rim+17*taper)+fz+(bz-fz)*k+w*(fold*5-16*edge*edge+rim*front*(10*sin(3*a)+6*front**5)+seam*3);
-  let ao=shade*(1-.23*seam-.15*bell((v-.41667)*145)-.09*bell((v-.145)*150));
-  ao*=1-.065*bell((v-.325)*200)-.12*bell((v-.55)*108); return [x/1122,y/1122,z/1122,ao];
- });
+ [0,166,166,-114,-114,0,.33],
+ [78,83,249,-109,-107,-9,.39],
+ [118,60,280,-79,-74,-8,.43],
+ [133,46,290,-20,-10,-5,.48],
+ [127,49,286,75,96,-17,.53],
+ [112,55,289,141,148,-24,.61],
+ [98,62,297,167,173,-34,.67],
+ [106,58,304,174,184,-33,.91],
+ [113,49,312,177,190,-31,1.03],
+ [120,42,318,174,187,-29,.99],
+ [123,40,319,171,185,-28,.84],
+ [126,38,320,168,183,-27,.98],
+ [139,28,327,144,171,-22,1],
+ [157,20,317,85,142,-7,.94],
+ [166,17,302,19,81,4,.98],
+ [169,23,304,-57,23,8,.93],
+ [163,41,319,-105,-57,2,.98],
+ [152,74,337,-139,-113,-5,.96],
+ [132,110,355,-158,-151,-8,.91],
+ [105,165,363,-174,-179,-8,.88],
+ [84,223,361,-189,-193,-6,.79],
+ [49,272,352,-201,-204,0,.81],
+ [0,321,321,-209,-209,0,.72]];
+ const fields=rows[0].map((_,i)=>rows.map(r=>r[i]));
+ function shell(u,v){
+  const [r,top,base,brow,chin,cheek,shade]=fields.map(col=>path(col,v));
+  const a=u*tau,c=cos(a),s=sin(a),w=r/160,t=(1-sp(c,.88))*.5;
+  const lip=bell((v-.37)/.14),rear=bell((v-.85)/.21),low=max(0,-c),neck=bell((t-.83)/.24);
+  const f=sin(6*a+v*6)+.56*sin(9*a-5*v)+.31*sin(15*a+v*9);
+  const crease=sin(23*t-7*v+2*s)+.52*sin(42*t-9*v+s);
+  const join=bell(s*49)*min(1,w*w*2)*(max(0,c)+rear*low);
+  let x=r*sp(s,.9)*(1+(.48-1.18*lip)*low**2+.017*f+.058*neck*crease)+w*(3*sin(v*8)+4*low);
+  let y=top+(base-top)*t+w*(3*f+lip*(5*c**6+22*low**9-14*s*s*low+7*s)+rear*6*s+join*2);
+  let z=brow+(chin-brow)*t+cheek*s*s+w*w*(5*f+6*neck*crease+6*s*low+join*2);
+  const seam=bell((v-10/22)*240);
+  const ao=shade*(1-.19*join-.13*seam-.122*neck*(1-crease*.5));
+  return [x/1122,y/1122,z/1122,ao]
+ }
+ surface(144,46,8,(u,v)=>shell(u,v*6/22));
+ surface(144,112,7,(u,v)=>shell(u,(6+16*v)/22));
 }
-drapedHood();
-
+raisedHood();
+surface(128,26,6,(u,v)=>{const a=u*tau,c=cos(a),sn=sin(a),front=max(0,c),k=sin(PI*v);return [sn*(131+27*k)/1122,(284+v*62+front*front*(18+4*v)-16*sn*sn)/1122,((c>0?126:125)*c+front*(27*k+3*sin(7*a+v*4)))/1122,.65+.29*k+.07*sin(9*v+2*sn)]});
 for(const s of [-1,1]){
- tube(v=>[s*(.064+.002*sin(v*6)),.264+v*.196,.148+.015*min(1,v*6)+.008*sin(v*2.5)],v=>.0048+.0036*bell((v-.9)/.023),5,80,.98)
+ tube(v=>[s*(.064+.002*sin(v*6)),.263+v*.197,.155+.014*bell((v-.075)/.074)+.006*sin(v*4)],v=>.0048+.0036*bell((v-.9)/.023),5,80,.98)
 }
 // Turn the knitted hems inward, then darken the inner lining away from the rim.
 function lining(table,sign,top){
@@ -211,7 +209,7 @@ function draw(cv,tint,angle,cord=true,width=1122,inks={},zoom=1,pan=0,pitch=0,of
   if(abs(D)<.00001)continue;
   const x0=max(0,Math.ceil(X+min(0,ax,bx))),x1=min(w-1,Math.floor(X+max(0,ax,bx))),y0=max(0,Math.ceil(Y+min(0,ay,by))),y1=min(h-1,Math.floor(Y+max(0,ay,by)));
   const A=by/D,B=-ay/D,E=-bx/D,F=ax/D;
-  const side=part===2||part===3,back=points[i+2]<0;
+  const side=part===2||part===3,back=part!==8&&points[i+2]<0;
   const tex=part===0||part===6||part===5?null:side?(part===2?inks.left:inks.right):back?inks.back:inks.front;
   const uvIndex=i+(side?2:0),flip=side?(part===2?-1:1):back?-1:1;
   for(let y=y0;y<=y1;y++){
@@ -245,16 +243,16 @@ function draw(cv,tint,angle,cord=true,width=1122,inks={},zoom=1,pan=0,pitch=0,of
       const amt=lightness*.89*(1-sideWeight);
       strength=strength*(1-amt)+amt*pale;
     }
-    if(part===5)strength=(light-.98)*.95-.21+.04*sin(worldY*1.9);
-    if(part<=3&&worldY<385){
+    if(part===5)strength=(light-.98)*.79-.11+.025*sin(worldY*1.9);
+    if(part===1&&viewBack)strength*=min(1,max(0,(worldY-490)/65,(abs(worldX)-161)/66)); if(part<=3&&worldY<385){
      const fade=max(0,min(1,(385-worldY)/83));
      strength+=(.31*(light-.98)-.08-.16*bell((abs(worldX)-175)/65)-strength)*fade;
     }
-    if(part===7)strength=.59*(points[i+6]*e+points[q+6]*a+points[p+6]*d)+.45*light-1.04;
+    if(part===8)strength=.90*(points[i+6]*e+points[q+6]*a+points[p+6]*d)-1;else if(part===7)strength=.59*(points[i+6]*e+points[q+6]*a+points[p+6]*d)+.45*light-1.04;
     else if(part===6)strength=(points[i+6]*e+points[q+6]*a+points[p+6]*d)*(.73+.27*light)-1;
     else strength+=.18*abs(st)*(light-.95);
     let R=r,G=g,H=b,opacity=0;
-    if(tex&&(!side||points[i+3]*(part===2?1:-1)>0)){
+    if(tex&&(part!==7||back)&&(!side||points[i+3]*(part===2?1:-1)>0)){
      const u=.5+flip*(points[uvIndex]*e+points[q+(side?2:0)]*a+points[p+(side?2:0)]*d);
      const l=((u*tex.width|0)+(worldY*tex.width/1122|0)*tex.width)*4,alpha=tex.data[l+3]/255;
      if(alpha>0){R+=(tex.data[l]-R)*alpha;G+=(tex.data[l+1]-G)*alpha;H+=(tex.data[l+2]-H)*alpha;opacity=alpha}
@@ -344,15 +342,17 @@ void main(){
  if(part!=6)base=mix(base,.9,smoothstep(.73,.98,abs(n.y))*.78);
  if(part==5)base=.80+.035*cos(P.y*2200.);
  if(part<=3)base=mix(.92-.16*exp(-pow(abs(abs(P.x)-.156)*17.,2.)),base,smoothstep(.264,.344,P.y));
- if(part==6||part==7)base=ao;
+ if(part==1)base=mix(.94,base,max(smoothstep(.44,.5,P.y),max(smoothstep(.16,.22,abs(P.x)),1.-rear)));if(part==6||part>=7)base=ao;
  vec4 ink=vec4(0.);
  if(sleeve&&n.x*(right?-1.:1.)>0.)ink=texture(art,vec3(s,right?3.:2.));
- if(part==1||part==7)ink=texture(art,vec3(n.z<0.?b:f,n.z<0.?1.:0.));
+ if(part==8)ink=texture(art,vec3(f,0.));
+ if(part==7&&P.z<0.)ink=texture(art,vec3(b,1.));
+ if(part==1)ink=texture(art,vec3(n.z<0.?b:f,n.z<0.?1.:0.));
  float key=max(0.,dot(v,normalize(vec3(-.52,-.75,.85))));
- if(part==7){float weave=readMap(vec2(.5+P.x+.08*P.z,.45+.63*P.y+.13*P.z),0.);base*=(.77+.29*key)*(.88+.46*weave);}
+ if(part>=7){float weave=readMap(vec2(.5+P.x+.08*P.z,.45+.63*P.y+.13*P.z),0.);base*=(.77+.29*key)*(.88+.46*weave);}
  float edge=pow(1.-clamp(v.z,0.,1.),3.);
  float light=.857+.213*key+.043*max(0.,v.x)+.032*edge;
- float grain=fract(sin(dot(floor(P*1800.),vec3(11.13,78.233,42.24)))*43758.54)-.5;
+ if(part==8){light=.93;base=ao*(.92+.055*cos(P.y*47.)+.028*sin(P.x*72.));}float grain=fract(sin(dot(floor(P*1800.),vec3(11.13,78.233,42.24)))*43758.54)-.5;
  float knit=sin(P.y*3350.)*sin((P.x+P.z)*3120.);
  float detail=(grain*.017+knit*.005)*smoothstep(0.,.75,base);
  vec3 col=tint*base+(base-1.)*.059;
@@ -2657,3 +2657,111 @@ $("cartReturnBtn").addEventListener("click",()=>{setCartMode(false);location.has
 })();
 })();
 
+
+;
+// TEKO Studio: positioning helpers never alter the exported camera or the print file.
+(()=>{
+ const stage=document.querySelector('#editor .stagepanel'),photo=$('photo'),wrap=photo.closest('.stagewrap');
+ const make=(tag,cls,html='')=>{const e=document.createElement(tag);e.className=cls;e.innerHTML=html;return e};
+ const style=make('style','studioStyle',"/* Studio only. Cart checkout keeps its own layout. */\nbody.studio-mode:not(.cart-checkout-active) #studioView .store-section-title{max-width:1320px;margin:auto;padding:14px 22px;align-items:center}\nbody.studio-mode:not(.cart-checkout-active) #studioView .store-section-title p{display:none}\n#studioView .store-section-title h1{font-size:clamp(21px,2vw,30px);margin:2px 0}\n#studioView .store-section-title .tekomini{font:800 10px Arial;letter-spacing:2px;color:#ff6d7b}\n#editor .stagehead .step,#editor .stagehead strong{display:none}\n#editor .stagehead{display:block;padding:0 0 10px}\n#editor .stageactions{justify-content:start;width:100%;gap:6px}\n#editor .stageactions button{border-radius:10px;min-height:39px;padding:7px 13px;font:700 12px Cairo,Tahoma,sans-serif}\n#editor #draftStatus{margin-inline-start:auto;font-size:10px}\n#editor .stagewrap{background:radial-gradient(ellipse at 46% 42%,#fff 0%,#f3f1ee 55%,#e6e3e1 100%);border:1px solid #ffffff17;border-radius:17px;isolation:isolate;align-items:center;min-height:0}\n#editor .stagewrap:before{content:'';position:absolute;bottom:6%;width:45%;height:4%;border-radius:100%;background:#32292d40;filter:blur(11px)}\n#editor .stagewrap.zoom-print:before{display:none}\n#editor .photo{width:min(100%,max(320px,51dvh));max-width:550px;flex-shrink:0}\n#editor .studioTools{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:9px 0}\n#editor .studioTools button,#editor .studioTools select,#editor .pinTool{background:#242429;color:#f8f6f7;border:1px solid #404047;border-radius:10px;min-height:38px;padding:6px 10px;font:700 12px Cairo,Tahoma,sans-serif;cursor:pointer}\n#editor .studioTools button[aria-pressed=true]{background:#461520;border-color:#e73750}\n#editor .studioTools select{flex:1;min-width:115px}\n#editor .studioTools button:disabled{opacity:.5;cursor:default}\n#editor .studioTools output{font-size:12px;color:#ded7db;line-height:1.7}\n#editor .studioGuide{position:absolute;pointer-events:none;z-index:1;border:1.5px dashed #b91338;background:#ea1d4209;box-shadow:0 0 0 1px #ffffff96;border-radius:6px}\n#editor .studioGuide.dark{border-color:#ffccd2;box-shadow:0 0 0 1px #23141c44}\n#editor .stagewrap .pinGroup{position:absolute;top:11px;left:11px;display:flex;gap:5px;z-index:14;direction:ltr}\n#editor .pinGroup button{background:#fffc;color:#251e23;border-color:#21151c20;font:bold 19px Arial;box-shadow:0 2px 4px #0001;width:37px;padding:0;min-height:36px}\n#editor .pinGroup button:disabled{opacity:.48}\n#editor .viewbar{display:grid;grid-template-columns:repeat(4,1fr);margin:9px 0;gap:6px}\n#editor .viewbar .viewbtn{min-height:40px;border-radius:10px;font-size:12px;padding:5px 2px}\n#editor .viewbar .viewbtn.on{background:#fff;color:#231e20;border-color:#fff;box-shadow:inset 0 -3px #ef2042}\n#editor .controls h2{font-size:16px;margin:0 0 9px}\n#editor #colors{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}\n#editor #colors .swatch{min-height:52px;padding:6px 1px;border-radius:11px;font-size:11px}\n#editor #colors .swatch i{width:24px;height:24px;border-radius:9px;margin:0 auto 3px}\n#editor .controls .label{margin:8px 0 5px}\n#editor #hoodCord{background:#232328;color:white;border-color:#454348;margin:0}\n#editor .controls .separator{margin:16px 0}\n#editor .controls .tabs{display:flex;gap:5px}\n#editor .controls .tab{flex:1;min-height:40px;font-size:12px;padding:4px}\n#editor .controls #gallery{max-height:340px;overflow:auto}\n#editor .studioMeta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 10px;font-size:13px}\n#editor .studioMeta b{font:800 12px Arial;letter-spacing:1.4px;color:#fc637b}\n#editor .studioMeta span{font-weight:bold}\n#editor .studioMeta i{width:14px;height:14px;border-radius:50%;border:1px solid #ffffff70;display:inline-block;margin-left:6px;vertical-align:middle}\n#editor .controls,#editor .stagepanel{min-width:0}\n#editor .studioJump{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0 0;font-size:14px}\n#editor .studioJump button{background:none;border:0;color:#ff8da0;font:inherit;cursor:pointer}\n#editor .studioJump strong{font-size:17px}\n#editor .studioTools .placeRow{display:flex;align-items:center;gap:6px;width:100%}\n#editor .studioTools .placeRow select{max-width:55%}\n#editor .studioTools .placeRow output{margin-inline-start:auto}\n#editor .stagepanel .notice{font-size:12px;line-height:1.7}\n#editor .stagepanel #validation:not(.danger){background:transparent;padding:2px 0;margin:4px 0}\n#editor .controls .chiprow{display:flex;gap:4px}\n#editor .chiprow button{flex:1;padding:7px 3px}\n#editor .controls .muted{line-height:1.75}\n#orbit360 canvas{width:min(100%,48vh);background:radial-gradient(#fff,#eeeae8)}\n@media(min-width:851px){\n body.studio-mode:not(.cart-checkout-active) #editor.layout{display:grid;grid-template-columns:minmax(300px,365px) minmax(0,1fr);max-width:1320px;gap:18px;padding:0 22px 48px}\n #editor .controls{grid-column:1;grid-row:1;max-height:max(720px,calc(100dvh - 105px));overflow:auto;scrollbar-width:thin;scrollbar-color:#65515c transparent}\n #editor .stagepanel{grid-column:2;grid-row:1;padding:16px}\n #editor .checkout{grid-column:1/-1;min-width:0}\n #editor .controls #gallery{grid-template-columns:repeat(2,1fr)}\n #editor .studioTools .placeRow{flex:1;min-width:290px}\n #editor .stagewrap{min-height:360px}\n}\n@media(max-width:850px){\n body.studio-mode:not(.cart-checkout-active) #editor.layout{display:flex;flex-direction:column;padding:0 10px 22px}\n #editor.layout .panel{width:100%}\n #editor.layout .stagepanel{order:1}\n #editor.layout .controls{order:2}\n #editor.layout .checkout{order:3}\n #editor .stageactions button{padding:6px 2px;flex:1;font-size:11px}\n #editor #draftStatus{display:none}\n #editor .studioTools{gap:5px}\n #editor .studioTools button{flex:1;min-height:40px;padding:4px}\n #editor .studioTools .placeRow output{font-size:11px}\n #editor .studioTools .placeRow select{max-width:48%;min-width:98px}\n #editor .photo{width:min(100%,max(220px,40dvh))}\n #editor .pinGroup{flex-direction:column}\n #editor .stagewrap .pinGroup{left:5px;top:6px}\n #editor .pinGroup button{width:31px;min-height:31px;font-size:16px}\n #editor .studioMeta{font-size:11px;margin-bottom:6px}\n #editor .studioMeta b{font-size:10px}\n #editor .studioShortcuts{display:flex;flex-wrap:wrap}\n #editor .studioShortcuts button{min-width:65px}\n #editor .studioBack{display:block}\n}\n#editor .zoom-print #quickDesignDock{visibility:hidden}\n#editor .zoom-print .design .delete-design{display:none}\n#editor .studioGuide[hidden]{display:none}\n#editor .controls .swatch.selected{box-shadow:inset 0 0 0 1px #fa3452}\n#editor .studioTools button:focus-visible,#editor .studioTools select:focus-visible{outline:2px solid #ff6274;outline-offset:2px}\n");document.head.append(style);
+ const meta=make('div','studioMeta','<span><i></i><span></span></span><b>TEKO / STUDIO</b>');
+ stage.prepend(meta);
+ const pins=make('div','pinGroup','<button type="button" class="pinTool" aria-label="تراجع" title="تراجع">↶</button><button type="button" class="pinTool" aria-label="إعادة" title="إعادة">↷</button>');
+ wrap.append(pins);
+ pins.firstChild.onclick=()=>$('undoBtn').click();pins.lastChild.onclick=()=>$('redoBtn').click();
+ const guide=make('div','studioGuide');guide.setAttribute('aria-hidden','true');photo.append(guide);
+ const tools=make('div','studioTools','<button type="button" aria-pressed="true">دليل الطباعة</button><button type="button" aria-pressed="false">تكبير الطباعة</button><div class="placeRow"><select aria-label="موضع الطباعة"></select><button type="button">توسيط</button><output></output></div>');
+ const [toggle,zoom,center]=tools.querySelectorAll('button'),place=tools.querySelector('select'),info=tools.querySelector('output');
+ const jump=make('div','studioJump','<strong></strong><button type="button">تفاصيل الطلب والدفع ←</button>');
+ stage.querySelector('.editor-cart-actions').after(jump);
+ jump.lastChild.onclick=()=>$('checkout').scrollIntoView({block:'start',behavior:'smooth'});
+ const poses={
+ front:[['وسط الصدر',.5,.425,.34,.208],['صدر شمال',.618,.396,.151,.144],['صدر يمين',.382,.396,.151,.144],['الجيب',.5,.686,.24,.162],['داخل الكابيشو',.5,.169,.118,.036]],
+ back:[['منتصف الظهر',.5,.565,.38,.404],['أعلى الظهر',.5,.422,.37,.128],['ظهر الكابيشو',.5,.189,.158,.088]],
+ left:[['أعلى الكم',.5,.46,.152,.18],['منتصف الكم',.5,.58,.14,.24],['قرب الكُفّة',.5,.722,.123,.125]],
+ right:[['أعلى الكم',.5,.46,.152,.18],['منتصف الكم',.5,.58,.14,.24],['قرب الكُفّة',.5,.722,.123,.125]]
+ };
+ let face='',pos=0,visible=true,zoomed=false,focusId=null,focusPoint=null;
+ const selected=()=>current()?.view===view?current():null;
+ const pose=()=>poses[view][pos]||poses[view][0];
+ function camera(){
+  const d=selected(),r=d?rotatedBox(getBounds(d),rotationOf(d)):null;
+  const [,cx,cy,w,h]=pose();
+  const x=r?r.x+r.w/2:cx,y=r?r.y+r.h/2:cy;
+  const k=Math.max(1.4,Math.min(3.5,.77/Math.max(r?.w||w,r?.h||h)));
+  const shift=a=>Math.min((k-1)*50,Math.max((1-k)*50,(.5-a)*100*k));
+  focusPoint='translate('+shift(x)+'%,'+shift(y)+'%) scale('+k+')';
+  focusId=d?.id;photo.style.transform=zoomed?focusPoint:'';
+  wrap.classList.toggle('zoom-print',zoomed);
+  zoom.setAttribute('aria-pressed',zoomed);zoom.textContent=zoomed?'عرض الهودي كامل':'تكبير الطباعة';
+  requestAnimationFrame(()=>{positionQuickDock();scheduleInk()});
+ }
+ function syncStudio(){
+  const d=selected();
+  if(view!==face){
+   face=view;pos=0;zoomed=false;
+   place.replaceChildren(...poses[view].map(([name],i)=>new Option(name,String(i))));
+   camera();
+  }
+  if(!showTools&&zoomed){zoomed=false;camera()}
+  if(zoomed&&focusId!==d?.id&&!dragging)camera();
+  const [,x,y,w,h]=pose();
+  Object.assign(guide.style,{left:(x-w/2)*100+'%',top:(y-h/2)*100+'%',width:w*100+'%',height:h*100+'%'});
+  guide.hidden=!visible||!showTools||showAdditionalZoneGuides;
+  guide.classList.toggle('dark',!['أوف وايت','كريمي بيج','رمادي فاتح','بيبي بينك'].includes(color[0]));
+  meta.querySelector('i').style.background=color[1];
+  meta.querySelector('span span').textContent=[color[0],size,VIEW_NAMES[view]].join('  ·  ');
+  meta.querySelector('b').textContent='TEKO / '+designs.length+' PRINT'+(designs.length===1?'':'S');
+  pins.firstChild.disabled=!history.length;pins.lastChild.disabled=!future.length;
+  info.textContent=d?Number((+d.w).toFixed(1))+' × '+Number((+d.h).toFixed(1))+' سم':'دليل تقريبي';
+  info.dir=d?'ltr':'rtl';center.disabled=!d;place.disabled=!showTools;toggle.disabled=!showTools;zoom.disabled=!showTools;
+  jump.firstChild.textContent=price().toLocaleString('ar-EG')+' ج.م / قطعة';
+  if(showTools&&!hasErrors())$('validation').textContent=d?'اسحب التصميم لتحريكه، أو اسحب الركن الأحمر لتغيير الحجم.':'اختار مكان الطباعة، ثم أضف تصميم أو كتابة. الخط المتقطّع للاسترشاد فقط.';
+ }
+ toggle.onclick=()=>{
+  if(showAdditionalZoneGuides){$('additionalPrintZonesBtn').click();visible=true}else visible=!visible;
+  toggle.setAttribute('aria-pressed',visible);syncStudio()
+ };
+ zoom.onclick=()=>{zoomed=!zoomed;camera()};
+ function reposition(d,p,onlyX=false){
+  const b=getBounds(d),test={...d,x:p[1]-b.w/2,y:onlyX?d.y:p[2]-b.h/2};
+  if(violations(test).length)return false;
+  snapshot();Object.assign(d,{x:test.x,y:test.y});renderDesigns();return true
+ }
+ place.onchange=()=>{
+  const old=pos;pos=+place.value;
+  const d=selected();
+  if(d&&!reposition(d,pose())){place.value=String(pos=old);notify('التصميم مش مناسب للمكان ده بالمقاس الحالي. صغّره وجرّب تاني.')}
+  if(!visible){visible=true;toggle.setAttribute('aria-pressed','true')}
+  if(showAdditionalZoneGuides)$('additionalPrintZonesBtn').click();
+  camera();syncStudio()
+ };
+ center.onclick=()=>{
+  const d=selected();if(!d)return;
+  if(!reposition(d,[null,.5],true))notify('المكان ده خارج مساحة الطباعة المسموحة.');
+  camera();syncStudio()
+ };
+ const add=addDesign;
+ addDesign=function(item){
+  const prior=designs.length;add(item);
+  if(prior===designs.length)return;
+  const d=selected();
+  if(d){
+   const b=getBounds(d),p=pose(),test={...d,x:p[1]-b.w/2,y:p[2]-b.h/2};
+   if(!violations(test).length){d.x=test.x;d.y=test.y;renderDesigns()}
+   else if(pos!==0)notify('المقاس كبير على الموضع المختار. صغّر التصميم ثم اختار المكان تاني.');
+   if(zoomed)camera();
+   if(matchMedia('(max-width:850px)').matches)stage.scrollIntoView({block:'start'})
+  }
+ };
+ const draw=renderZones,summary=renderSummary;
+ renderZones=function(){draw();syncStudio()};
+ renderSummary=function(){summary();syncStudio()};
+ const observe=new MutationObserver(()=>{if($('viewButtons').nextElementSibling!==tools)$('viewButtons').after(tools)});
+ $('viewButtons').after(tools);observe.observe(stage,{childList:true});
+ const fast=document.querySelector('.studioShortcuts'),ideas=make('button','','أفكار');
+ ideas.type='button';ideas.onclick=()=>{document.querySelector('[data-tab="gallery"]').click();$('designs').scrollIntoView({block:'start'})};fast.prepend(ideas);
+ $('hoodCord').addEventListener('change',syncStudio);
+ $('cleanPreviewBtn').addEventListener('click',syncStudio);
+ syncStudio();
+})();
