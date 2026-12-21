@@ -300,7 +300,7 @@
   <div><label class="label" for="selectedFontScale">حجم الخط</label><input id="selectedFontScale" type="range" min="60" max="160" value="100" step="5"><span id="selectedFontScaleValue">100%</span></div>
  </div>
 </div></div><div class="separator"></div><div class="twocol"><button class="btn light" id="undoBtn">↶ تراجع</button><button class="btn light" id="redoBtn">↷ إعادة</button></div></aside>
-<section class="panel stagepanel"><div class="stagehead"><strong>معاينة الهودي</strong><div class="stageactions"><button id="startOrbit" type="button">معاينة 360°</button><button id="cleanPreviewBtn" type="button" class="cleanpreview">معاينة بدون إطار</button><button id="additionalPrintZonesBtn" type="button" class="cleanpreview" aria-pressed="false" title="عرض الحدود المسموحة حديثًا على الأمام والخلف">إظهار المناطق الجديدة</button><span id="draftStatus" class="draft-status" role="status" aria-live="polite">الحفظ التلقائي قيد التجهيز...</span><span class="step">٤ مناطق طباعة</span></div></div><div class="stagewrap"><div class="photo" id="photo"><canvas id="hoodCanvas" width="1122" height="1402" aria-label="معاينة الهودي في اللون الحالي"></canvas><canvas id="printCanvas" class="print-overlay" width="1122" height="1402" aria-hidden="true"></canvas><div id="photoLoading" class="photo-loading" role="status" aria-live="polite">جاري تحميل صورة الهودي...</div><div class="design-layer" id="designLayer"></div><div id="zones"></div><div id="quickDesignDock" class="quick-design-dock" hidden><div id="designAdjust" class="design-adjust"><div class="design-sliders"><label>دوران <input id="nearAngle" dir="ltr" type="range" min="-180" max="180" step="1" value="0" aria-label="زاوية التصميم"><output id="nearAngleValue" dir="ltr">0°</output></label><label>حجم <input id="nearSize" dir="ltr" type="range" step="any" aria-label="حجم التصميم بالكامل"><output id="nearSizeValue"></output></label></div><button id="quickDesignToggle" class="quick-design-toggle" type="button" aria-expanded="false" aria-controls="quickDesignMenu" title="خيارات التصميم">⋯</button></div><div id="quickDesignMenu" class="quick-design-menu" hidden></div></div></div></div><fieldset id="templateInks" hidden><legend>ألوان التصميم</legend><div id="generalInkList" hidden></div><label hidden>لون النص <input type="color" id="generalTextInk"></label><button type="button" class="btn light" id="resetSelectedInks">رجّع الألوان الأصلية</button><label>باقي علامة الصح <select id="checkFill"><option value="#ffffff">أبيض</option><option value="#000000">أسود</option></select></label><label style="margin:6px">لون القلب <input type="color" id="heartInk"></label><label style="margin:6px">لون الحروف <input type="color" id="letterInk"></label><label style="margin:6px">لون التاريخ <input type="color" id="dateInk"></label><label style="margin:6px">لون الجملة <input type="color" id="captionInk"></label><label style="margin:6px">لون ONLY YOU <input type="color" id="headingInk"></label></fieldset><div id="onlyTools" hidden style="padding:12px"><strong id="photoTemplateTitle">تخصيص ONLY YOU</strong><label class="label" for="onlyFile">اختار صورة مكان العيون</label><input type="file" id="onlyFile" accept="image/jpeg,image/png,image/webp"><div id="onlyCrop" hidden><div id="eyeCropEditor" hidden><p>اسحب الصورة جوّه المعاينة عشان تحط العين في الجزء العريض من علامة الصح.</p><canvas id="eyeCropCanvas" width="1181" height="391" aria-label="معاينة ضبط صورة العين داخل علامة الصح" style="display:block;width:100%;height:auto;background:#302e33;border-radius:8px;touch-action:none;cursor:grab"></canvas><button type="button" class="btn light" id="eyeContain">تصغير لعرض الصورة</button> <button type="button" class="btn light" id="eyeCover">ملء العلامة</button></div><label class="label">حجم الصورة داخل الإطار <input type="range" dir="ltr" id="onlyZoom" min="1" max="4" step=".01"></label><label class="label">موضع الصورة أفقيًا <input type="range" dir="ltr" id="onlyX" min="0" max="100"></label><label class="label">موضع الصورة رأسيًا <input type="range" dir="ltr" id="onlyY" min="0" max="100"></label><button class="btn light" id="onlyReset" type="button">رجّع الصورة الأصلية</button></div><label class="label" for="onlyCaption">الجملة تحت الصورة</label><textarea class="field" id="onlyCaption" rows="2" maxlength="200" dir="auto"></textarea></div><div id="heartInitialTools" hidden><label class="label" for="heartInitials">حرف أو حرفين بالإنجليزي</label><input id="heartInitials" class="field" maxlength="2" dir="ltr" autocomplete="off"><label class="label" for="heartInitialSize">حجم الحروف <output id="heartSizeValue">100%</output></label><input id="heartInitialSize" type="range" min="20" max="100" step="1" style="width:100%"><div id="dateHeartTools" hidden><label class="label" for="heartSeparator">الفاصل بين الحرفين</label><select class="field" id="heartSeparator"><option value="&amp;">&amp;</option><option value="♥">♥</option></select><label class="label" for="heartDate">التاريخ</label><input class="field" id="heartDate" type="text" dir="auto" maxlength="40"><button id="toggleHeartDate" class="cleanpreview" type="button">إزالة التاريخ</button></div></div><div class="viewbar" id="viewButtons"><button class="viewbtn on" data-view="front">الأمام</button><button class="viewbtn" data-view="back">الخلف</button><button class="viewbtn" data-view="left">الكم الشمال</button><button class="viewbtn" data-view="right">الكم اليمين</button></div><div class="notice" id="validation">اسحب التصميم على الصدر أو الظهر أو الكم. الخط الأحمر يظهر فقط عند دخول التصميم على منطقة ممنوعة.</div><div class="twocol" style="margin-top:12px"><button class="btn light" id="previewBtn">معاينة نهائية بدون إطار</button><button class="btn light" id="exportBtn">تنزيل الموكاب PNG</button></div><div class="editor-cart-actions"><button class="btn red" type="button" id="addToCartBtn">+ أضف الهودي للسلة</button><a class="btn light" href="#cart">عرض السلة المحفوظة</a></div><div class="notice">مساحات الطباعة ومقاساتها في هذه النسخة <b>معايرة تقريبية للمعاينة</b>. يلزم مراجعة مناطق الخياطة وقياسات كل كم فعليًا قبل اعتماد ملفات الطباعة للإنتاج.</div></section>
+<section class="panel stagepanel"><div class="stagehead"><strong>معاينة الهودي</strong><div class="stageactions"><button id="startOrbit" type="button">تكبير المعاينة</button><button id="cleanPreviewBtn" type="button" class="cleanpreview">معاينة بدون إطار</button><button id="additionalPrintZonesBtn" type="button" class="cleanpreview" aria-pressed="false" title="عرض الحدود المسموحة حديثًا على الأمام والخلف">إظهار المناطق الجديدة</button><span id="draftStatus" class="draft-status" role="status" aria-live="polite">الحفظ التلقائي قيد التجهيز...</span><span class="step">٤ مناطق طباعة</span></div></div><div class="stagewrap"><div class="photo" id="photo"><canvas id="hoodCanvas" width="1122" height="1402" aria-label="معاينة الهودي في اللون الحالي"></canvas><canvas id="printCanvas" class="print-overlay" width="1122" height="1402" aria-hidden="true"></canvas><div id="photoLoading" class="photo-loading" role="status" aria-live="polite">جاري تحميل صورة الهودي...</div><div class="design-layer" id="designLayer"></div><div id="zones"></div><div id="quickDesignDock" class="quick-design-dock" hidden><div id="designAdjust" class="design-adjust"><div class="design-sliders"><label>دوران <input id="nearAngle" dir="ltr" type="range" min="-180" max="180" step="1" value="0" aria-label="زاوية التصميم"><output id="nearAngleValue" dir="ltr">0°</output></label><label>حجم <input id="nearSize" dir="ltr" type="range" step="any" aria-label="حجم التصميم بالكامل"><output id="nearSizeValue"></output></label></div><button id="quickDesignToggle" class="quick-design-toggle" type="button" aria-expanded="false" aria-controls="quickDesignMenu" title="خيارات التصميم">⋯</button></div><div id="quickDesignMenu" class="quick-design-menu" hidden></div></div></div></div><fieldset id="templateInks" hidden><legend>ألوان التصميم</legend><div id="generalInkList" hidden></div><label hidden>لون النص <input type="color" id="generalTextInk"></label><button type="button" class="btn light" id="resetSelectedInks">رجّع الألوان الأصلية</button><label>باقي علامة الصح <select id="checkFill"><option value="#ffffff">أبيض</option><option value="#000000">أسود</option></select></label><label style="margin:6px">لون القلب <input type="color" id="heartInk"></label><label style="margin:6px">لون الحروف <input type="color" id="letterInk"></label><label style="margin:6px">لون التاريخ <input type="color" id="dateInk"></label><label style="margin:6px">لون الجملة <input type="color" id="captionInk"></label><label style="margin:6px">لون ONLY YOU <input type="color" id="headingInk"></label></fieldset><div id="onlyTools" hidden style="padding:12px"><strong id="photoTemplateTitle">تخصيص ONLY YOU</strong><label class="label" for="onlyFile">اختار صورة مكان العيون</label><input type="file" id="onlyFile" accept="image/jpeg,image/png,image/webp"><div id="onlyCrop" hidden><div id="eyeCropEditor" hidden><p>اسحب الصورة جوّه المعاينة عشان تحط العين في الجزء العريض من علامة الصح.</p><canvas id="eyeCropCanvas" width="1181" height="391" aria-label="معاينة ضبط صورة العين داخل علامة الصح" style="display:block;width:100%;height:auto;background:#302e33;border-radius:8px;touch-action:none;cursor:grab"></canvas><button type="button" class="btn light" id="eyeContain">تصغير لعرض الصورة</button> <button type="button" class="btn light" id="eyeCover">ملء العلامة</button></div><label class="label">حجم الصورة داخل الإطار <input type="range" dir="ltr" id="onlyZoom" min="1" max="4" step=".01"></label><label class="label">موضع الصورة أفقيًا <input type="range" dir="ltr" id="onlyX" min="0" max="100"></label><label class="label">موضع الصورة رأسيًا <input type="range" dir="ltr" id="onlyY" min="0" max="100"></label><button class="btn light" id="onlyReset" type="button">رجّع الصورة الأصلية</button></div><label class="label" for="onlyCaption">الجملة تحت الصورة</label><textarea class="field" id="onlyCaption" rows="2" maxlength="200" dir="auto"></textarea></div><div id="heartInitialTools" hidden><label class="label" for="heartInitials">حرف أو حرفين بالإنجليزي</label><input id="heartInitials" class="field" maxlength="2" dir="ltr" autocomplete="off"><label class="label" for="heartInitialSize">حجم الحروف <output id="heartSizeValue">100%</output></label><input id="heartInitialSize" type="range" min="20" max="100" step="1" style="width:100%"><div id="dateHeartTools" hidden><label class="label" for="heartSeparator">الفاصل بين الحرفين</label><select class="field" id="heartSeparator"><option value="&amp;">&amp;</option><option value="♥">♥</option></select><label class="label" for="heartDate">التاريخ</label><input class="field" id="heartDate" type="text" dir="auto" maxlength="40"><button id="toggleHeartDate" class="cleanpreview" type="button">إزالة التاريخ</button></div></div><div class="viewbar" id="viewButtons"><button class="viewbtn on" data-view="front">الأمام</button><button class="viewbtn" data-view="back">الخلف</button><button class="viewbtn" data-view="left">الكم الشمال</button><button class="viewbtn" data-view="right">الكم اليمين</button></div><div class="notice" id="validation">اسحب التصميم على الصدر أو الظهر أو الكم. الخط الأحمر يظهر فقط عند دخول التصميم على منطقة ممنوعة.</div><div class="twocol" style="margin-top:12px"><button class="btn light" id="previewBtn">معاينة نهائية بدون إطار</button><button class="btn light" id="exportBtn">تنزيل الموكاب PNG</button></div><div class="editor-cart-actions"><button class="btn red" type="button" id="addToCartBtn">+ أضف الهودي للسلة</button><a class="btn light" href="#cart">عرض السلة المحفوظة</a></div><div class="notice">مساحات الطباعة ومقاساتها في هذه النسخة <b>معايرة تقريبية للمعاينة</b>. يلزم مراجعة مناطق الخياطة وقياسات كل كم فعليًا قبل اعتماد ملفات الطباعة للإنتاج.</div></section>
 <aside class="panel checkout" id="checkout"><h2>04 / إتمام الطلب</h2>
 <div id="cartCheckoutBanner" class="cart-buy-hint" hidden><strong>🛍️ إتمام طلب السلة</strong>
  <div>هنجمع كل الهوديز والتصميمات الأصلية في ملف طلب واحد. السلة هتفضل محفوظة على جهازك لحد ما تختار تمسحها.</div>
@@ -385,5 +385,90 @@
 <script src="mobile.js?v=45"></script>
 <script src="app-update.js?v=45"></script>
 
+<style>
+#photo #directOrbit{touch-action:none;cursor:grab;opacity:0;z-index:1}
+#photo #directOrbit:active{cursor:grabbing}
+#photo #directOrbit:focus-visible{outline:2px solid #d8172a;outline-offset:-3px}
+#photo #designLayer{pointer-events:none}
+#photo #designLayer .design{pointer-events:auto}
+#photo.spinning #directOrbit{opacity:1}
+#photo.spinning :is(#designLayer,#quickDesignDock,#zones,#hoodCanvas,#printCanvas){visibility:hidden;pointer-events:none}
+#photo.spinning #designLayer .design{pointer-events:none}
+#spinNote{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font:600 12px/1.6 Tahoma,Arial,sans-serif;color:#53535a;padding:8px 4px;text-align:center}
+#spinNote button{border:0;background:#222229;color:white;padding:6px 12px;border-radius:20px;font:inherit;cursor:pointer}
+</style>
+<script>
+(()=>{
+ const photo=$('photo'),cv=document.createElement('canvas'),note=document.createElement('div');
+ cv.id='directOrbit';cv.tabIndex=0;
+ cv.setAttribute('aria-label','اسحب لتدوير الهودي أو استخدم الأسهم. زر Home يرجّعك للتصميم');
+ photo.insertBefore(cv,layer);
+ note.id='spinNote';
+ note.innerHTML='<span>اسحب القماش للدوران 360° أو اسحب التصميم لتحريكه</span><button type="button" hidden>رجوع للتعديل</button>';
+ photo.closest('.stagewrap').after(note);
+ const back=note.lastElementChild,tip=note.firstElementChild;
+ let active=false,side=view,inks={},start=null,selection=null;
+ const spin=orbitControls(cv,()=>({tint:color[1],cord:cords,inks}));
+ function rebuild(){
+  const next={};
+  if(designs.length){
+   const buf=document.createElement('canvas');buf.width=1122;buf.height=1402;
+   const p=buf.getContext('2d',{willReadFrequently:true});
+   for(const face of new Set(designs.map(d=>d.view))){
+    p.clearRect(0,0,1122,1402);drawInk(p,null,face,true);
+    next[face]=p.getImageData(0,0,1122,1402)
+   }
+  }
+  inks=next;
+ }
+ function edit(){
+  active=false;start=null;inks={};side=view;
+  photo.classList.remove('spinning');back.hidden=true;tip.hidden=false;
+ }
+ function enter(){
+  if(active)return true;
+  if(!Garment.loaded||dragging||nearGesture)return false;
+  try{rebuild()}catch(err){console.error(err);notify('تعذّر تحميل التصميم للعرض المجسّم');return false}
+  side=view;selection=selectedId;active=true;
+  tip.hidden=true;back.hidden=false;back.textContent='رجوع لتعديل '+VIEW_NAMES[side];
+  photo.classList.add('spinning');spin.face(side);return true;
+ }
+ const down=cv.onpointerdown,move=cv.onpointermove,up=cv.onpointerup,key=cv.onkeydown;
+ cv.onpointerdown=e=>{
+  if(e.button!==0||dragging||nearGesture||!Garment.loaded)return;
+  if(!active&&!start)start={x:e.clientX,y:e.clientY,id:e.pointerId};
+  down(e)
+ };
+ cv.onpointermove=e=>{
+  if(!active){
+   if(!start||start.id!==e.pointerId||Math.hypot(start.x-e.clientX,start.y-e.clientY)<4||!enter())return;
+   start=null;
+  }
+  move(e)
+ };
+ cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
+  if(start?.id===e.pointerId){
+   start=null;
+   if(e.type==='pointerup'&&selectedId){selectedId=null;renderDesigns()}
+  }
+  up(e)
+ };
+ cv.onkeydown=e=>{
+  if(e.key==='Home'||e.key==='Escape'){e.preventDefault();edit();return}
+  if(e.key.startsWith('Arrow')&&enter())key(e);
+ };
+ cv.ondblclick=edit;back.onclick=edit;
+ $('viewButtons').addEventListener('click',edit,true);
+ window.addEventListener('hashchange',edit);
+ const print=paintInk;
+ paintInk=function(){
+  if(active&&(side!==view||selectedId!==selection))edit();
+  print();
+  if(active&&cv.clientWidth){
+   try{rebuild();spin.paint()}catch(err){edit();console.error(err)}
+  }
+ };
+})();
+</script>
 </body></html>
 
