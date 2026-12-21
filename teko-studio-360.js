@@ -2804,6 +2804,202 @@ document.querySelectorAll("[data-product-color]").forEach(button=>button.addEven
  editingId=null;setCartMode(false);$("addToCartBtn").textContent="+ أضف الهودي للسلة";
  location.hash="#studio";route();
 }));
+// Winter presets: private drafts, published copies and independent customer designs.
+(()=>{
+ const winter=$('winterPage'),plain=winter.querySelector('.home-grid'),intro=winter.querySelector('.home-section-header p');
+ const el=(tag,cls='',txt='')=>{let n=document.createElement(tag);n.className=cls;n.textContent=txt;return n};
+ const button=(name,fn,cls='')=>{let b=el('button','wtBtn '+cls,name);b.type='button';b.onclick=async()=>{if(b.disabled)return;b.disabled=true;try{await fn()}catch(e){notice(e.message)}finally{b.disabled=false}};return b};
+ const style=el('style','',`
+ #winterPage .home-grid[hidden],.wtHidden[hidden],.wtPanel[hidden],.wtAdmin[hidden]{display:none!important}
+ .wtTabs,.wtAdmin,.wtRow,.wtFilters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}
+ .wtTabs{border-bottom:1px solid #ffffff21;margin:16px 0 24px;padding-bottom:15px}
+ button.wtBtn{display:inline-flex;align-items:center;justify-content:center;background:#251d24;border:1px solid #63434f;color:#fff;font:800 13px/1.65 Cairo,Tahoma,sans-serif;border-radius:13px;cursor:pointer;padding:10px 16px;min-height:42px}
+ button.wtBtn:hover{border-color:#ff5471}button.wtBtn:disabled{opacity:.55}
+ button.wtBtn[aria-pressed=true],button.wtBtn.wtRed{background:#d81736;border-color:#fa3554}
+ .wtTabs button{font-size:16px;border-radius:28px;padding-inline:24px}
+ .wtGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(245px,100%),1fr));gap:18px}
+ .wtCard{border-radius:20px;overflow:hidden;border:1px solid #ffffff23;background:#18151b;color:white;min-width:0}
+ .wtCard h3{font-size:17px;line-height:1.6;margin:0;overflow-wrap:anywhere}
+ .wtCard .wtShot{padding:0;background:radial-gradient(ellipse at 50% 94%,#0005,transparent 31%) center bottom/100% 8% no-repeat,radial-gradient(ellipse at 48% 40%,#fff7,transparent 76%),linear-gradient(#24202a30,#12101a00 81%,#fff2 82%,#211b2433),#887e85}
+ .wtCard small{font-size:12px;color:#e3c9cf;display:block;margin:3px 0 9px}
+ .wtCard>div{padding:15px}.wtCard img{display:block;width:100%;aspect-ratio:1122/1402;object-fit:contain}
+ .wtCard .wtRed{width:100%}.wtEmpty{border:1px solid #69454d;border-radius:20px;padding:25px;line-height:1.9;background:#191319;color:white}
+ .wtAdmin button{flex:1}.wtAdmin{padding:3px 0}
+ dialog.wtDialog{direction:rtl;box-sizing:border-box;background:#181419;color:white;border:1px solid #60454d;margin:auto;width:min(94vw,670px);max-height:89dvh;padding:18px;border-radius:22px;font:14px/1.7 Cairo,Tahoma,sans-serif;overflow:auto}
+ .wtDialog::backdrop{background:#09050ace}.wtDialog label{display:block;margin:8px 0}
+ .wtDialog input:not([type=checkbox]),.wtDialog select{display:block;width:100%;border-radius:10px;border:1px solid #69505c;background:#30272d;color:white;padding:9px;font:inherit}
+ .wtDialog h2{font-size:20px;margin:0;flex:1}.wtDialog img{width:78px;border-radius:10px}
+ .wtDialog .wtItem{border-top:1px solid #59414e;padding-top:12px;margin-top:14px;overflow-wrap:anywhere}
+ .wtDialog .wtItem b{flex:1}.wtDialog .wtBtn{font-size:12px;padding:8px 12px}
+ .wtDialog [role=status]{color:#ffb0be}.wtHint{color:#e2c6cc;font-size:13px}
+ @media(max-width:570px){.wtGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.wtCard>div{padding:10px}.wtCard h3{font-size:14px}.wtTabs button{flex:1;font-size:13px;padding:11px 5px}.wtCard button.wtBtn{padding:9px 4px}}
+ `);document.head.append(style);
+ const tabs=el('div','wtTabs'),panel=el('section','wtPanel'),tools=el('div','wtAdmin'),dlg=el('dialog','wtDialog'),msg=el('p');
+ msg.setAttribute('role','status');document.body.append(dlg);
+ const table='teko_winter_templates',fields='id,title,category,featured,position,published,updated_at,preview';
+ let editor=false,editing=null,selectedTab='ready',category='',generation=0,configLoad,authLoad;
+ function notice(t){if(dlg.open)msg.textContent=t;else notify(t)}
+ function script(url){return new Promise((ok,no)=>{const s=el('script');s.src=url;s.onload=ok;s.onerror=()=>no(Error('تعذّر تحميل إعدادات تيكو'));document.head.append(s)})}
+ async function api(path,method='GET',body=null,admin=false){
+  if(!window.TEKO_OWNER_CONFIG)await (configLoad??=script('owner-config.js?v=31'));
+  const cfg=window.TEKO_OWNER_CONFIG,headers={apikey:cfg.publicKey,'Content-Type':'application/json'};
+  if(admin)headers.Authorization='Bearer '+await window.TEKO_OWNER_AUTH.getToken();
+  if(method!=='GET'&&!path.startsWith('rpc/'))headers.Prefer='return=representation';
+  const res=await fetch(cfg.projectUrl+'/rest/v1/'+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(35000)});
+  if(!res.ok)throw Error(res.status===401||res.status===403?'راجع تسجيل دخولك في لوحة الإدارة.':res.status===413?'حجم القالب كبير. قلّل حجم الصور.':'تعذّر الاتصال بالقوالب. حاول مرة تانية.');
+  return res.json()
+ }
+ const list=(admin=false)=>api(table+'?select='+fields+(admin?'':'&published=eq.true')+'&order=featured.desc,position.asc,updated_at.desc','GET',null,admin);
+ const tabsReady=button('تصميمات جاهزة',()=>switchTab('ready')),tabsPlain=button('هودي سادة',()=>switchTab('plain'));
+ tabs.append(tabsReady,tabsPlain);plain.before(tabs,panel);
+ const oldIntro=intro.textContent;
+ function switchTab(tab){
+  selectedTab=tab;plain.hidden=tab!=='plain';panel.hidden=!plain.hidden;
+  intro.textContent=plain.hidden?'اختار موكاب جاهز وغيّر لون الهودي والتصميم والتفاصيل على ذوقك.':oldIntro;
+  tabsReady.setAttribute('aria-pressed',String(plain.hidden));tabsPlain.setAttribute('aria-pressed',String(!plain.hidden));
+ }
+ function showPublic(rows){
+  panel.replaceChildren();
+  if(!rows.length){const empty=el('div','wtEmpty','التصميمات الجاهزة هتنزل قريب. تقدر تبدأ دلوقتي بهودي سادة وتعمل تصميمك.');empty.append(el('br'),button('اختار لون الهودي',()=>switchTab('plain'),'wtRed'));panel.append(empty);return}
+  const cats=[...new Set(rows.map(x=>x.category))];if(!cats.includes(category))category='';
+  const filters=el('div','wtFilters'),grid=el('div','wtGrid');
+  for(const cat of ['',...cats]){const b=button(cat||'الكل',()=>{category=cat;showPublic(rows)});b.setAttribute('aria-pressed',String(cat===category));filters.append(b)}
+  if(cats.length>1)panel.append(filters);panel.append(grid);
+  for(const row of rows.filter(x=>!category||category===x.category)){
+   const card=el('article','wtCard'),info=el('div'),im=el('img');im.alt=row.title;im.loading='lazy';im.src=row.preview;
+   info.append(el('h3','',row.title),el('small','',(row.featured?'★ مميز · ':'')+row.category),button('خصّص التصميم',()=>apply(row,false),'wtRed'));const shot=el('div','wtShot');shot.append(im);card.append(shot,info);grid.append(card)
+  }
+ }
+ async function refresh(){
+  const key=++generation;
+  if(!panel.childElementCount)panel.textContent='جاري تحميل التصميمات…';
+  try{const rows=await list();if(key===generation)showPublic(rows)}
+  catch{if(key!==generation)return;panel.replaceChildren(el('p','wtEmpty','تعذّر تحميل التصميمات الجاهزة.'),button('إعادة المحاولة',refresh))}
+ }
+ function openWinter(){if(location.hash==='#winter'){switchTab('ready');void refresh()}}
+ switchTab('ready');openWinter();window.addEventListener('hashchange',openWinter);
+ window.addEventListener('pageshow',e=>{if(e.persisted)openWinter()});
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&location.hash==='#winter')void refresh()});
+ function modal(title){
+  const head=el('div','wtRow');head.append(el('h2','',title),button('إغلاق ×',()=>dlg.close()));
+  msg.textContent='';dlg.replaceChildren(head,msg);if(!dlg.open)dlg.showModal();dlg.scrollTop=0
+ }
+ async function apply(row,admin){
+  if(busy||cloudUploading||packageBusy||buyingCart)throw Error('ارجع من إتمام طلب السلة أو استنى لحد ما يخلص تجهيز الطلب.');
+  const [record]=await api(table+'?select=model&id=eq.'+row.id+'&updated_at=eq.'+encodeURIComponent(row.updated_at)+(admin?'':'&published=eq.true'),'GET',null,admin);
+  if(!record){void refresh();throw Error('القالب اتغيّر. افتح القائمة من جديد.')}
+  const m=record.model,pick=COLORS.find(x=>x[0]===m.color);
+  if(!pick||!Object.hasOwn(SIZES,m.size)||!Object.hasOwn(VIEW_NAMES,m.view)||!m.designs?.length||!m.designs.every(validDesign))throw Error('القالب محتاج مراجعة من الإدارة.');
+  await Garment.ready;
+  for(const d of m.designs.filter(d=>d.kind==='image')){
+   if(hasInitial(d))await loadInitialFont(d.src);
+   for(const src of [d.src,d.onlyPhoto].filter(Boolean)){
+    if(!/^(?:data:image\/(?:png|jpeg|webp|gif);base64,|(?:\.\/)?assets\/)/i.test(src))throw Error('مصدر الصورة غير متاح');
+    if(!inkAsset(src))inkCache.set(src,{image:await loadAsset(src),loaded:true})
+   }
+  }
+  if(admin&&!editor)return;
+  if(designs.length&&!confirm('فتح القالب هيستبدل التصميم الحالي في الاستوديو. لو حابب تحتفظ بيه، ضيفه للسلة الأول. نكمل؟'))return;
+  if(dlg.open)dlg.close();
+  if(!showTools)toggleCleanPreview();editing=admin?row:null;editingId=null;setCartMode(false);orderDraftCode=null;
+  color=pick;cords=m.cords!==false;size=m.size;designs=m.designs.map(d=>({...d,id:id()}));
+  history=[];future=[];selectedId=null;$('quantity').value='1';
+  $('addToCartBtn').textContent='+ أضف الهودي للسلة';
+  location.hash='#studio';route();renderAll();selectView(m.view);
+  selectedId=designs.find(d=>d.view===view)?.id||designs[0].id;renderDesigns();renderPrice();window.TEKO_DRAFT?.changed();
+  notify(admin?'عدّل القالب واضغط حفظ كقالب لتحديثه.':'دي نسخة خاصة بيك. اضغط على أي عنصر عشان تعدّله.')
+ }
+ async function write(row,changes){
+  const method=!changes?'DELETE':row?'PATCH':'POST';
+  const path=table+'?select=id'+(row?'&id=eq.'+row.id+'&updated_at=eq.'+encodeURIComponent(row.updated_at):'');
+  const result=await api(path,method,changes?{...changes,updated_at:new Date().toISOString()}:null,true);
+  if(!result.length)throw Error('القالب اتغيّر أو صلاحيتك اتغيرت. حدّث القائمة قبل المحاولة.');
+  if(editing?.id===row?.id)editing=null;
+  if(location.hash==='#winter')void refresh()
+ }
+ async function manage(){
+  modal('إدارة قوالب الشتوي');msg.textContent='جاري التحميل…';
+  const rows=await list(true);if(!dlg.open)return;
+  msg.textContent=rows.length?'المميّز بيظهر الأول، وبعده حسب رقم الترتيب من الأصغر للأكبر.':'مفيش قوالب لسه. اعمل تصميمك في الاستوديو واضغط «حفظ كقالب».';
+  dlg.append(button('الاستوديو',()=>{dlg.close();location.hash='#studio'},'wtRed'));
+  for(const r of rows){
+   const section=el('section','wtItem'),head=el('div','wtRow'),img=el('img'),actions=el('div','wtRow');
+   img.src=r.preview;img.alt=r.title;img.loading='lazy';
+   head.append(img,el('b','',r.title+' · '+r.category+' · '+(r.published?'منشور':'مسودة')+' · '+r.position+(r.featured?' ★':'')));
+   actions.append(button('تعديل التصميم',()=>apply(r,true)),button('البيانات والترتيب',()=>form(r,false)),
+    button(r.published?'إخفاء':'نشر',async()=>{await write(r,{published:!r.published});await manage()},r.published?'':'wtRed'),
+    button('حذف',async()=>{if(confirm('حذف قالب «'+r.title+'» نهائيًا؟')){await write(r,null);await manage()}}));
+   section.append(head,actions);dlg.append(section)
+  }
+ }
+ function field(label,value,type='text'){
+  const l=el('label','',label),i=el('input');i.type=type;
+  if(type==='checkbox')i.checked=!!value;else i.value=value;
+  l.append(i);dlg.append(l);return i
+ }
+ async function thumbnail(face){
+  await document.fonts.ready;
+  const blob=await makePreview(face,'image/png'),url=URL.createObjectURL(blob);
+  try{
+   const im=await loadAsset(url),cv=el('canvas');cv.width=600;cv.height=750;
+   const p=cv.getContext('2d');p.imageSmoothingQuality='high';p.drawImage(im,0,0,600,750);
+   return cv.toDataURL('image/webp',.9)
+  }finally{URL.revokeObjectURL(url)}
+ }
+ function form(row,withDesign){
+  if(withDesign&&(buyingCart||busy||packageBusy||cloudUploading))throw Error('ارجع للاستوديو بعد انتهاء تجهيز الطلب.');
+  if(withDesign&&(!designs.length||designs.length>MAX_PRINTS||hasErrors()||!designs.every(validDesign)))throw Error('ضيف تصميم صالح للطباعة وراجع حدوده قبل الحفظ.');
+  modal(row?'تعديل «'+row.title+'»':'حفظ كقالب');
+  const name=field('اسم التصميم',row?.title||''),cat=field('التصنيف',row?.category||'متنوعة'),rank=field('الترتيب',row?.position??100,'number'),star=field(' تمييز القالب ',row?.featured,'checkbox');
+  name.maxLength=80;cat.maxLength=48;rank.min=0;rank.max=99999;
+  let cover;
+  if(withDesign){
+   const label=el('label','','جهة العرض في المعرض');cover=el('select');
+   for(const face of new Set(designs.map(d=>d.view)))cover.add(new Option(VIEW_NAMES[face],face,false,face===view));
+   label.append(cover);dlg.append(label,el('p','wtHint','هيتحفظ لون الهودي والمقاس والأربطة وكل عناصر الطباعة على الجهات المختلفة. انشر بس الصور اللي مسموح للعملاء يشوفوها ويستخدموها.'));
+  }
+  const actions=el('div','wtRow');dlg.append(actions);
+  let sending=false;
+  async function submit(published,duplicate=false){
+   if(sending)return;
+   if(!name.value.trim()||!cat.value.trim()||!rank.value||!rank.checkValidity())throw Error('اكتب الاسم والتصنيف ورقم ترتيب صحيح.');
+   const changes={title:name.value.trim(),category:cat.value.trim(),position:Number(rank.value),featured:star.checked,published};
+   sending=true;msg.textContent='جاري الحفظ…';
+   try{
+    if(withDesign){
+     const face=cover.value;
+     changes.model=JSON.parse(JSON.stringify({version:1,view:face,color:color[0],cords,size,designs}));
+     if(new Blob([JSON.stringify(changes.model)]).size>11900000)throw Error('الصور كبيرة على القالب. قلّل حجمها قبل الحفظ.');
+     changes.preview=await thumbnail(face);
+    }
+    await write(duplicate?null:row,changes);
+    if(withDesign)editing=null;
+    dlg.close();notify(published?'تم النشر في الشتوي':'تم حفظ المسودة الخاصة');
+    if(!withDesign)await manage()
+   }finally{sending=false}
+  }
+  actions.append(button(row?.published?'حفظ وإخفاء':'حفظ مسودة',()=>submit(false)),button(row?.published?'تحديث المنشور':'نشر في الشتوي',()=>submit(true),'wtRed'));
+  if(row&&withDesign)actions.append(button('حفظ كنسخة جديدة خاصة',()=>submit(false,true)));
+  if(!withDesign)actions.append(button('رجوع',manage))
+ }
+ const requested=new URLSearchParams(location.search).get('templates')==='manage';
+ tools.hidden=true;tools.append(button('حفظ كقالب',()=>form(editing,true),'wtRed'),button('إدارة القوالب',manage));
+ $('editor').querySelector('.stagehead').after(tools);
+ function revoke(){editor=false;tools.hidden=true;editing=null;dlg.close();dlg.replaceChildren()}
+ async function authorize(open=false){
+  try{
+   if(!localStorage.getItem('teko_owner_authenticated_session_v1')){revoke();if(open)notify('سجّل دخول الإدارة الأول من لوحة تيكو.');return}
+   if(!window.TEKO_OWNER_CONFIG)await(configLoad??=script('owner-config.js?v=31'));
+   if(!window.TEKO_OWNER_AUTH)await(authLoad??=script('owner-auth.js?v=54'));
+   if(!editor&&!await window.TEKO_OWNER_AUTH.restore())return;
+   if(await api('rpc/teko_template_manager','POST',{},true)!==true){revoke();return}
+   editor=true;tools.hidden=false;if(open)await manage()
+  }catch{revoke();if(open)notify('تعذّر فتح القوالب. راجع جلسة لوحة الإدارة.')}
+ }
+ window.addEventListener('storage',e=>{if(e.key==='teko_owner_authenticated_session_v1'||e.key===null){if(!e.newValue)revoke();else if(!editor)void authorize()}});
+ window.addEventListener('teko-owner-auth-remote-logout',revoke);window.addEventListener('teko-owner-auth-revoked',revoke);
+ void authorize(requested);
+})();
 $("addToCartBtn").addEventListener("click",add);
 $("cartProceedBtn").addEventListener("click",proceed);
 $("cartReturnBtn").addEventListener("click",()=>{setCartMode(false);location.hash="#studio";route()});
