@@ -549,7 +549,7 @@ const areas={
  ]
 };
 function scaleW(){return .66/SIZES[size][0]}
-function getBounds(d){const w=d.w*scaleW(),h=d.h*scaleW()*(1122/1402);return{x:d.x,y:d.y,w,h}}
+function getBounds(d,fit=size){const ratio=.66/SIZES[fit][0],w=d.w*ratio,h=d.h*ratio*(1122/1402);return{x:d.x,y:d.y,w,h}}
 function rotationOf(d){return Number.isFinite(d?.rotation)?d.rotation:0}
 function rotatedPoint(b,r,u,v){
  const t=r*Math.PI/180,c=Math.cos(t),s=Math.sin(t),x=(u-.5)*b.w*1122,y=(v-.5)*b.h*1402;
@@ -574,7 +574,7 @@ function hitsZone(b,r,z){
   return Math.min(...p)<Math.max(...t)&&Math.min(...t)<Math.max(...p);
  });
 }
-function textSize(d,displayWidth){const b=getBounds(d),boxW=b.w*displayWidth,boxH=b.h*displayWidth*1402/1122,chars=Array.from(d.text||'A').length;return Math.max(8,Math.min(boxH*.74,boxW/Math.max(1,chars*.62)))}
+function textSize(d,displayWidth,fit=size){const b=getBounds(d,fit),boxW=b.w*displayWidth,boxH=b.h*displayWidth*1402/1122,chars=Array.from(d.text||'A').length;return Math.max(8,Math.min(boxH*.74,boxW/Math.max(1,chars*.62)))}
 function overlaps(a,b){return a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y}
 function pointInPoly(x,y,polygon){
  let inside=false;
@@ -637,8 +637,8 @@ function inkAsset(src){
  }
  return cached.loaded||cached.image.complete&&cached.image.naturalWidth?cached.image:null;
 }
-function artFor(d,sampling=1){
- const box=getBounds(d);
+function artFor(d,sampling=1,fit=size){
+ const box=getBounds(d,fit);
  const w=Math.max(4,Math.round(box.w*1122*sampling)),h=Math.max(4,Math.round(box.h*1402*sampling));
  const c=document.createElement('canvas');c.width=w;c.height=h;
  const p=c.getContext('2d');
@@ -649,7 +649,7 @@ function artFor(d,sampling=1){
   p.fillStyle=d.color||'#ffffff';
   p.textAlign='center';p.textBaseline='middle';
   p.direction=/[\u0600-\u06FF]/.test(d.text||'')?'rtl':'ltr';
-  p.font=(Number(d.fontWeight)||900)+' '+Math.round(textSize(d,1122)*(Number(d.fontScale)||1)*sampling)+'px "'+(d.font||'Impact')+'",Arial,sans-serif';
+  p.font=(Number(d.fontWeight)||900)+' '+Math.round(textSize(d,1122,fit)*(Number(d.fontScale)||1)*sampling)+'px "'+(d.font||'Impact')+'",Arial,sans-serif';
   p.fillText(d.text||'',w*.5,h*.5,w*.97);
  }
  return c;
@@ -749,15 +749,15 @@ function heartArt(d,image){
  p.fillText(d.initials,(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
  initialArtCache.set(d,{colors,text:d.initials,size:d.initialSize,art});return art;
 }
-function drawInk(target,photo,targetView,quality,density=1){
+function drawInk(target,photo,targetView,quality,density=1,items=designs,fit=size){
  const sampling=Math.min(3,Math.max(1.5,density*1.5));
- for(const d of designs.filter(item=>item.view===targetView)){
-  const art=d.kind==='image'?inkAsset(d.src):artFor(d,sampling);
+ for(const d of items.filter(item=>item.view===targetView)){
+  const art=d.kind==='image'?inkAsset(d.src):artFor(d,sampling,fit);
   if(!art)continue;
   let source=hasInitial(d)?heartArt(d,art):art;
   if(window.TEKO_ONLY.active(d))source=window.TEKO_ONLY.art(d,art,d.onlyPhoto?inkAsset(d.onlyPhoto):null);
   else if(!hasInitial(d)&&d.kind==='image'&&d.inkMap)source=window.TEKO_INKS.art(d,art);
-  const base=getBounds(d),r=rotationOf(d),box=rotatedBox(base,r);
+  const base=getBounds(d,fit),r=rotationOf(d),box=rotatedBox(base,r);
   if(r){
    const c=document.createElement('canvas');
    c.width=Math.max(1,Math.ceil(box.w*1122*sampling));c.height=Math.max(1,Math.ceil(box.h*1402*sampling));
@@ -2207,12 +2207,12 @@ function tekoLightStudio(src,tint,yaw=0,pitch=0,zoom=1,offset=0){
    const style=document.createElement('style');style.id='tekoRoomLight';
    style.textContent=`
 #editor .stagewrap.tekoRoom:before{display:none}
-#editor .stagewrap.tekoRoom,#orbit360 .tekoRoom,#variant .tekoRoom{
+#editor .stagewrap.tekoRoom,:is(#orbit360,#wt360) .tekoRoom,#variant .tekoRoom{
  isolation:isolate;position:relative;overflow:hidden;border-radius:17px;
  background-color:#8d898d;
  transition:background-color .48s ease
 }
-#editor .stagewrap.tekoRoom,#orbit360 .tekoRoom,#variant .tekoRoom{
+#editor .stagewrap.tekoRoom,:is(#orbit360,#wt360) .tekoRoom,#variant .tekoRoom{
  background:
  linear-gradient(90deg,#e31d39,transparent) left 82%/12% 2px no-repeat,
  linear-gradient(270deg,#e31d39,transparent) right 82%/12% 2px no-repeat,
@@ -2224,12 +2224,12 @@ function tekoLightStudio(src,tint,yaw=0,pitch=0,zoom=1,offset=0){
  radial-gradient(ellipse 83% 90% at 48% 55%,transparent 44%,#0c091251 100%),
  #8d898d
 }
-#orbit360 .tekoSpinRoom,#variant .tekoSpinRoom{width:min(100%,48vh);margin:8px auto}
+:is(#orbit360,#wt360) .tekoSpinRoom,#variant .tekoSpinRoom{width:min(100%,48vh);margin:8px auto}
 #variant .tekoSpinRoom{width:min(100%,43vh)}
-#orbit360 .tekoSpinRoom>canvas,#variant .tekoSpinRoom>canvas{position:relative;margin:0;width:100%;background:transparent;z-index:1}
+:is(#orbit360,#wt360) .tekoSpinRoom>canvas,#variant .tekoSpinRoom>canvas{position:relative;margin:0;width:100%;background:transparent;z-index:1}
 .tekoRoom .tekoGround{position:absolute;inset:0;pointer-events:none;overflow:hidden;transition:opacity .15s}
 .tekoRoom .tekoGround i{position:absolute;top:92.5%;left:50%;width:82%;height:6%;border-radius:100%;background:radial-gradient(ellipse closest-side,#0a0712ab,#0b061950 48%,transparent 100%);transform-origin:center;filter:blur(2px)}
-#editor #photo .tekoGround canvas,#orbit360 .tekoGround canvas,#variant .tekoGround canvas{
+#editor #photo .tekoGround canvas,:is(#orbit360,#wt360) .tekoGround canvas,#variant .tekoGround canvas{
  display:block;position:absolute;inset:93% 0 auto;margin:0;width:100%;height:10%;background:transparent;border-radius:0;filter:blur(2px);opacity:.23;pointer-events:none;
  -webkit-mask-image:linear-gradient(black,transparent 70%);mask-image:linear-gradient(black,transparent 70%)
 }
@@ -2823,6 +2823,18 @@ document.querySelectorAll("[data-product-color]").forEach(button=>button.addEven
  .wtCard .wtShot{padding:0;background:radial-gradient(ellipse at 50% 94%,#0005,transparent 31%) center bottom/100% 8% no-repeat,radial-gradient(ellipse at 48% 40%,#fff7,transparent 76%),linear-gradient(#24202a30,#12101a00 81%,#fff2 82%,#211b2433),#887e85}
  .wtCard small{font-size:12px;color:#e3c9cf;display:block;margin:3px 0 9px}
  .wtCard>div{padding:15px}.wtCard img{display:block;width:100%;aspect-ratio:1122/1402;object-fit:contain}
+ .wtCard .wtPreview{width:100%;margin-bottom:7px;background:#30252c;color:#fff;border-color:#986071}
+ #wt360{width:min(94vw,520px);padding:14px 16px}
+ #wt360 .wtRow{margin:6px 0;gap:5px}
+ #wt360 .wtRow button{flex:1;padding:7px 2px}
+ #wt360 .wtRow:first-child button{flex:none;padding-inline:12px}
+ #wt360 .wtHint{text-align:center;margin:4px 0}
+ #wt360 canvas{width:min(100%,41dvh);height:auto;display:block;aspect-ratio:1122/1402;touch-action:none;cursor:grab}
+ #wt360 .tekoSpinRoom{width:min(100%,41dvh)}
+ #wt360 canvas:active{cursor:grabbing}
+ #wt360 label{display:flex;align-items:center;gap:12px;margin:4px 0 8px}
+ #wt360 input[type=range]{flex:1;accent-color:#e01d3c;padding:0;margin:0;height:30px}
+ #wt360>.wtRed{width:100%;font-size:14px}
  .wtCard .wtRed{width:100%}.wtEmpty{border:1px solid #69454d;border-radius:20px;padding:25px;line-height:1.9;background:#191319;color:white}
  .wtAdmin button{flex:1}.wtAdmin{padding:3px 0}
  dialog.wtDialog{direction:rtl;box-sizing:border-box;background:#181419;color:white;border:1px solid #60454d;margin:auto;width:min(94vw,670px);max-height:89dvh;padding:18px;border-radius:22px;font:14px/1.7 Cairo,Tahoma,sans-serif;overflow:auto}
@@ -2858,6 +2870,40 @@ document.querySelectorAll("[data-product-color]").forEach(button=>button.addEven
   intro.textContent=plain.hidden?'اختار موكاب جاهز وغيّر لون الهودي والتصميم والتفاصيل على ذوقك.':oldIntro;
   tabsReady.setAttribute('aria-pressed',String(plain.hidden));tabsPlain.setAttribute('aria-pressed',String(!plain.hidden));
  }
+ // Read-only preview never swaps editor state or writes a draft.
+ async function previewWinter(row){
+  const pop=el('dialog','wtDialog'),head=el('div','wtRow'),status=el('p','wtHint','جاري تجهيز المعاينة…');
+  pop.id='wt360';pop.setAttribute('aria-label','معاينة 360° · '+row.title);
+  head.append(el('h2','',row.title),button('إغلاق ×',()=>pop.close()));
+  status.setAttribute('role','status');pop.append(head,status);document.body.append(pop);
+  const leave=()=>pop.close();
+  window.addEventListener('hashchange',leave);
+  pop.onclose=()=>{window.removeEventListener('hashchange',leave);pop.remove()};
+  pop.showModal();
+  try{
+   const {m,pick}=await readWinterModel(row,false);
+   await document.fonts.ready;
+   if(!pop.open)return;
+   const cv=el('canvas'),buf=el('canvas'),inks={};
+   cv.tabIndex=0;cv.setAttribute('aria-label','اسحب لتدوير الهودي أو استخدم الأسهم');
+   buf.width=1122;buf.height=1402;
+   const ctx=buf.getContext('2d',{willReadFrequently:true});
+   for(const face of new Set(m.designs.map(d=>d.view))){
+    ctx.clearRect(0,0,1122,1402);
+    drawInk(ctx,null,face,true,1,m.designs,m.size);
+    inks[face]=ctx.getImageData(0,0,1122,1402)
+   }
+   const spin=orbitControls(cv,()=>({tint:pick[1],cord:m.cords!==false,inks})),faces=el('div','wtRow'),zoom=el('input'),label=el('label','','تكبير');
+   for(const [k,v] of Object.entries(VIEW_NAMES))faces.append(button(v,()=>spin.face(k)));
+   zoom.type='range';zoom.min='1';zoom.max='2.5';zoom.step='.05';zoom.value='1';
+   zoom.oninput=()=>spin.scale(zoom.value,true);zoom.onchange=()=>spin.scale(zoom.value);
+   label.append(zoom);
+   status.textContent=m.color+' · '+m.size+' · اسحب في أي اتجاه لتدوير الهودي';
+   const customize=button('خصّص التصميم',()=>{pop.close();return apply(row,false)},'wtRed');
+   pop.append(cv,faces,label,customize);
+   spin.face(m.view)
+  }catch(err){status.textContent='تعذّر عرض الموكاب. اقفل المعاينة وحاول تاني.'}
+ }
  function showPublic(rows){
   panel.replaceChildren();
   if(!rows.length){const empty=el('div','wtEmpty','التصميمات الجاهزة هتنزل قريب. تقدر تبدأ دلوقتي بهودي سادة وتعمل تصميمك.');empty.append(el('br'),button('اختار لون الهودي',()=>switchTab('plain'),'wtRed'));panel.append(empty);return}
@@ -2867,7 +2913,7 @@ document.querySelectorAll("[data-product-color]").forEach(button=>button.addEven
   if(cats.length>1)panel.append(filters);panel.append(grid);
   for(const row of rows.filter(x=>!category||category===x.category)){
    const card=el('article','wtCard'),info=el('div'),im=el('img');im.alt=row.title;im.loading='lazy';im.src=row.preview;
-   info.append(el('h3','',row.title),el('small','',(row.featured?'★ مميز · ':'')+row.category),button('خصّص التصميم',()=>apply(row,false),'wtRed'));const shot=el('div','wtShot');shot.append(im);card.append(shot,info);grid.append(card)
+   info.append(el('h3','',row.title),el('small','',(row.featured?'★ مميز · ':'')+row.category),button('معاينة 360°',()=>previewWinter(row),'wtPreview'),button('خصّص التصميم',()=>apply(row,false),'wtRed'));const shot=el('div','wtShot');shot.append(im);card.append(shot,info);grid.append(card)
   }
  }
  async function refresh(){
@@ -2884,8 +2930,7 @@ document.querySelectorAll("[data-product-color]").forEach(button=>button.addEven
   const head=el('div','wtRow');head.append(el('h2','',title),button('إغلاق ×',()=>dlg.close()));
   msg.textContent='';dlg.replaceChildren(head,msg);if(!dlg.open)dlg.showModal();dlg.scrollTop=0
  }
- async function apply(row,admin){
-  if(busy||cloudUploading||packageBusy||buyingCart)throw Error('ارجع من إتمام طلب السلة أو استنى لحد ما يخلص تجهيز الطلب.');
+ async function readWinterModel(row,admin){
   const [record]=await api(table+'?select=model&id=eq.'+row.id+'&updated_at=eq.'+encodeURIComponent(row.updated_at)+(admin?'':'&published=eq.true'),'GET',null,admin);
   if(!record){void refresh();throw Error('القالب اتغيّر. افتح القائمة من جديد.')}
   const m=record.model,pick=COLORS.find(x=>x[0]===m.color);
@@ -2898,6 +2943,12 @@ document.querySelectorAll("[data-product-color]").forEach(button=>button.addEven
     if(!inkAsset(src))inkCache.set(src,{image:await loadAsset(src),loaded:true})
    }
   }
+  return {m,pick}
+ }
+ async function apply(row,admin){
+  if(busy||cloudUploading||packageBusy||buyingCart)throw Error('ارجع من إتمام طلب السلة أو استنى لحد ما يخلص تجهيز الطلب.');
+  const {m,pick}=await readWinterModel(row,admin);
+  if(!admin&&location.hash!=='#winter')return;
   if(admin&&!editor)return;
   if(designs.length&&!confirm('فتح القالب هيستبدل التصميم الحالي في الاستوديو. لو حابب تحتفظ بيه، ضيفه للسلة الأول. نكمل؟'))return;
   if(dlg.open)dlg.close();
