@@ -9,6 +9,25 @@
  const statusLabels={new:"طلب جديد",reviewing:"قيد المراجعة",in_production:"قيد التنفيذ",ready:"جاهز للاستلام",delivered:"تم التسليم",cancelled:"ملغي"};
  const $=id=>document.getElementById(id);
  const trackingPage=!!$("trackingOrders");
+ const steps=["new","reviewing","in_production","ready","delivered"];
+ const hints={new:"سجلنا طلبك. لو لسه ما بعتّش رسالة واتساب، ابعتها عشان نراجع التفاصيل.",reviewing:"فريق تيكو بيراجع تفاصيل طلبك.",in_production:"بدأنا تجهيز طلبك.",ready:"طلبك جاهز. اتواصل معانا لتنسيق الاستلام.",delivered:"تم تسليم طلبك. شكرًا لاختيارك تيكو!",cancelled:"الطلب اتلغى. لو عندك استفسار تقدر تكلمنا."};
+ function support(code){
+  const a=el("a","استفسر على واتساب","tracking-alt");
+  a.href="https://wa.me/201557229102?text="+encodeURIComponent("مساء الخير، عايز أتابع حالة طلبي في تيكو "+(code||""));
+  a.target="_blank";a.rel="noopener noreferrer";return a;
+ }
+ function shortcut(code,ok){
+  const anchor=$("cloudStatus");if(!anchor)return;
+  $("trackReceipt")?.remove();
+  const box=el("div");box.id="trackReceipt";
+  box.style.cssText="margin:12px 0;padding:14px;border:1px solid #e9ccd1;border-radius:14px;background:#fff7f8;color:#24151b;line-height:1.7;font-size:13px";
+  const number=el("b",code);number.dir="ltr";
+  box.append("رقم طلبك ",number,el("div",ok?"بعد إرسال رسالة واتساب، ارجع هنا لمتابعة الحالة من نفس المتصفح.":"تم تسجيل طلبك. احتفظ برقمه وتابع معانا على واتساب."));
+  const a=ok?el("a","تابع طلبك"):support(code);
+  if(ok)a.href="tracking.html";
+  a.style.cssText="display:block;text-align:center;background:#bc1534;color:white;padding:10px;border-radius:10px;margin-top:8px;font-weight:bold;text-decoration:none";
+  box.append(a);anchor.after(box);
+ }
  const esc=t=>String(t??"");
  let loading=false,records=read(),enableNative=false;
  function read(){
@@ -54,13 +73,12 @@
    prev.token=token;prev.lastSeen=Number(prev.lastSeen)||0;
   }else records.unshift({code:info.code,token,created:Date.now(),lastSeen:0,
     currentStatus:"new",lastEventId:0,unread:0});
-  save();updateBadge();
-  return true;
+  const saved=save();updateBadge();return saved;
  }
  function updateBadge(){
   const total=records.reduce((sum,r)=>sum+(Number(r.unread)||0),0);
   const link=$("customerOrdersNav");
-  if(link)link.textContent="🔔 طلباتي"+(total?" ("+total+")":"");
+  if(link){link.textContent="تابع طلبك"+(total?" ("+total+")":"");link.setAttribute("aria-label","تابع طلبك · طلباتي والإشعارات"+(total?" "+total:""));}
   const count=$("trackingTotal");if(count)count.textContent=records.length.toLocaleString("ar-EG");
   const pending=$("trackingUnread");if(pending)pending.textContent=total.toLocaleString("ar-EG");
  }
@@ -69,15 +87,21 @@
   try{new Notification("TEKO STORE — تحديث طلبك",{body:message,tag:"teko-customer-status"});}catch{}
  }
  async function poll(){
-  if(loading||records.length===0){render();return;}
-  loading=true;records=read();
+  if(loading)return;
+  records=read();if(!records.length){updateBadge();render();return;}
+  loading=true;
+  const refresh=$("trackingRefresh");
+  if(refresh){refresh.disabled=true;refresh.textContent="جاري التحديث…"}
+  const pending=records.map(r=>({...r})),updates=new Map();
   try{
-   for(const r of records.slice(0,12)){
+   await Promise.all(Array.from({length:3},async()=>{
+   while(pending.length){
+    const r=pending.shift();
     try{
      const result=await request({action:"customerFeed",trackingToken:r.token});
      const eventId=Math.max(0,...(result.events||[]).map(e=>Number(e.id)||0));
      const status=String(result.order?.status||"");
-     if(!Object.hasOwn(statusLabels,status))continue;
+     if(result.order?.order_code!==r.code||!Object.hasOwn(statusLabels,status))throw Error("Unavailable");
      if(r.lastEventId>0&&eventId>r.lastEventId){
       const next=(result.events||[]).filter(e=>Number(e.id)>r.lastEventId).length;
       r.unread=(Number(r.unread)||0)+next;
@@ -88,10 +112,21 @@
        .map(e=>({id:e.id,status:e.status,created_at:e.created_at,event_type:e.event_type}));
      r.updated_at=result.order?.updated_at||"";
      r.failed=false;
-    }catch{r.failed=true;}
+    }catch{r.failed=true;}finally{updates.set(r.token,r)}
    }
+   }));
+   const fresh=read();
+   records=fresh.map(item=>{
+    const next=updates.get(item.token);
+    if(!next||item.lastEventId>next.lastEventId)return item;
+    if(item.lastEventId===next.lastEventId)next.unread=item.unread;
+    return next;
+   });
    save();
-  }finally{loading=false;updateBadge();render();}
+  }finally{
+   loading=false;if(refresh){refresh.disabled=false;refresh.textContent="تحديث حالات الطلبات"}
+   updateBadge();render();
+  }
  }
  function el(tag,text,className){
   const node=document.createElement(tag);if(text!==undefined)node.textContent=esc(text);
@@ -108,7 +143,7 @@
    const empty=el("div",undefined,"tracking-empty");
    empty.append(el("h2","ما عندكش طلبات محفوظة على الجهاز ده"),
     el("p","بعد تسجيل الأوردر بنجاح، هتلاقيه هنا وتتابع حالته وإشعاراته. لو غيرت الجهاز أو مسحت بيانات المتصفح، سجل المتابعة المحلي مش هينتقل تلقائيًا."));
-   root.append(empty);return;
+   empty.append(support());root.append(empty);return;
   }
   for(const r of records){
    const card=el("article",undefined,"tracking-card");
@@ -116,8 +151,19 @@
    const title=el("h2",r.code);
    const status=el("span",statusLabels[r.currentStatus]||"جاري المراجعة","tracking-status");
    header.append(title,status);card.append(header);
-   if(r.failed)card.append(el("p","تعذر تحديث الحالة حاليًا؛ هنعيد المحاولة تلقائيًا.","tracking-note"));
+   if(r.failed)card.append(el("p","دي آخر حالة محفوظة. تعذّر التحديث، وهنحاول تاني تلقائيًا.","tracking-note"));
    else card.append(el("p",r.updated_at?"آخر تحديث: "+displayDate(r.updated_at):"حالة الطلب محفوظة بشكل آمن.","tracking-note"));
+   if(!r.failed&&hints[r.currentStatus])card.append(el("p",hints[r.currentStatus],"trackHint"));
+   const current=steps.indexOf(r.currentStatus);
+   if(current>=0){
+    const bar=el("ol",undefined,"trackSteps");
+    bar.setAttribute("aria-label",r.failed?"آخر حالة محفوظة":"مراحل الطلب");
+    steps.forEach((key,i)=>{
+     const li=el("li",statusLabels[key],i<=current?"active":"");
+     if(i===current)li.setAttribute("aria-current","step");
+     bar.append(li);
+    });card.append(bar);
+   }
    const list=el("ol",undefined,"tracking-timeline");
    for(const event of (r.events||[])){
     const item=el("li");
@@ -132,9 +178,9 @@
    readBtn.type="button";
    readBtn.disabled=!(r.unread>0);
    readBtn.addEventListener("click",()=>{
-    r.unread=0;save();updateBadge();render();
+    records=read();const item=records.find(x=>x.token===r.token);if(item)item.unread=0;save();updateBadge();render();
    });
-   actions.append(readBtn);card.append(actions);root.append(card);
+   actions.append(support(r.code));if(r.unread>0)actions.append(readBtn);card.append(actions);root.append(card);
   }
  }
  const enableBtn=$("enableCustomerAlerts");
@@ -153,10 +199,27 @@
   }catch{result.textContent="لم يتمكن المتصفح من تفعيل التنبيهات.";}
  });
  if($("trackingRefresh"))$("trackingRefresh").addEventListener("click",()=>void poll());
- enableNative=localStorage.getItem("teko-customer-alert-permission")==="1";
- window.TEKO_CUSTOMER_NOTIFICATIONS={bind,poll};
+ window.TEKO_CUSTOMER_NOTIFICATIONS={async bind(info){
+   let ok=false;
+   try{ok=await bind(info);return ok}
+   finally{shortcut(info.code,ok)}
+  },poll};
+ if(trackingPage){
+  document.querySelector(".lead").textContent="طلباتك المسجّلة من نفس المتصفح بتظهر هنا. الحالة بتتحدّث كل ٤٥ ثانية والصفحة مفتوحة، وتقدر تحدّثها بنفسك في أي وقت.";
+  const style=el("style",`
+  .trackSteps{list-style:none;margin:16px 0;padding:0;display:flex;gap:4px}
+  .trackSteps li{flex:1;text-align:center;border-top:5px solid #543b4b;padding:8px 0 0;color:#bfaeb8;font-size:clamp(10px,2.6vw,12px);line-height:1.6}
+  .trackSteps li.active{border-color:#ff405e;color:#fff}
+  .trackSteps li[aria-current]{font-weight:900;color:#ff98aa}
+  .trackHint{font-size:13px;line-height:1.8;margin:10px 0;color:#f8d9e3}
+  .tracking-alt{display:inline-block}.tracking-empty a{margin-top:12px}
+  .tracking-card-head h2{direction:ltr;overflow-wrap:anywhere}
+  `);document.head.append(style);
+ }
+ try{enableNative=localStorage.getItem("teko-customer-alert-permission")==="1"}catch{}
+ window.addEventListener("storage",e=>{if(e.key===STORE_KEY||e.key===null){records=read();updateBadge();render()}});
  updateBadge();
- if(records.length)void poll();else render();
- setInterval(()=>{if(records.length||read().length)void poll();},45000);
+ render();if(records.length)void poll();
+ setInterval(()=>{if(document.visibilityState==="visible"&&(records.length||read().length))void poll();},45000);
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&read().length)void poll();});
 })();
