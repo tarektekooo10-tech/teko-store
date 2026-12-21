@@ -138,7 +138,17 @@
 #editor .stageactions{flex-wrap:wrap}
 #heroHoodie.is-cutout{object-fit:contain;aspect-ratio:1122/1402;height:auto;max-height:580px;max-width:100%}
 
-</style></head>
+</style><style>
+#home .track-fab{position:fixed;z-index:78;left:max(22px,env(safe-area-inset-left,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));display:inline-flex;gap:9px;align-items:center;justify-content:center;padding:0 20px;min-height:52px;border-radius:999px;border:1px solid #ff8090;background:#c60f30;color:#fff;font:900 15px/1.5 Cairo,Tahoma,sans-serif;box-shadow:0 6px 22px #18030955,0 0 0 3px #fff2;text-decoration:none;white-space:nowrap}
+#home .track-fab:hover{background:#aa0c29}
+#home .track-fab:focus-visible{outline:3px solid white;outline-offset:3px}
+#home .track-fab:active{transform:scale(.97)}
+@media(max-width:850px){
+ #home .track-fab{left:max(12px,env(safe-area-inset-left,0px));bottom:calc(82px + env(safe-area-inset-bottom,0px));min-height:48px;font-size:14px;padding:0 16px;gap:7px}
+ #home{padding-bottom:90px}
+}
+</style>
+</head>
 <body class="teko-intro-active">
 <div class="teko-intro" id="tekoIntro" role="dialog" aria-modal="true" aria-label="مقدمة TEKO STORE" tabindex="-1">
  <div class="teko-intro__grid" aria-hidden="true"></div>
@@ -193,6 +203,7 @@
  <a href="#cart" data-route="cart"><span class="dock-icon" aria-hidden="true">▣</span><span>السلة</span></a>
 </nav>
 <section class="home-page" id="home">
+ <a href="tracking.html" class="track-fab"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M3 7 12 2l9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5V13"/></svg>تابع طلبك</a>
  <div class="home-hero">
   <div class="home-copy">
    <span class="eyebrow">TEKO CUSTOM STUDIO · PREMIUM STREETWEAR</span>
