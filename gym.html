@@ -7,13 +7,13 @@
 <h1 dir="ltr">TEKO <em>GYM</em></h1><p>اختار القصّة واللون، وجرّب تصميمك على القطعة قبل ما تحفظها.</p>
 <div id="cuts"></div>
 <section id="studio"><div class="stage"><canvas width="1200" height="1320" id="view" aria-label="معاينة القطعة"></canvas><div class="row" id="faces"></div></div>
-<div class="panel"><small>01 / FIT</small><h2 id="title"></h2><div class="row" id="colors"></div><p id="shade"></p><div class="row" id="sizes" dir="ltr"></div><p>المقاس للحفظ مع اسم الملف</p>
+<div class="panel"><small>01 / FIT</small><h2 id="title"></h2><div class="row" id="colors"></div><p id="shade"></p><div class="row" id="sizes" dir="ltr"></div><p>اختار مقاس القطعة</p>
 <div class="row"><a class="link red" href="#gallery">+ تصميمات الجيم</a><label>رفع تصميم<input type="file" id="upload" accept="image/png,image/webp,image/jpeg" hidden></label></div>
 <div class="row" id="layers"></div><div id="tools" hidden>
 <small>02 / PRINT</small><p>اسحب الرسمة على القطعة لتغيير مكانها. اضغط على اسمها عشان تختارها.</p>
 <div class="row"><span>حجم التصميم</span><output id="amount"></output></div><input id="width" aria-label="حجم التصميم" type="range" min="2" max="85">
 <div class="row"><label>لون الطبعة <input id="ink" type="color" value="#ffffff"></label><button id="reset">الأصل</button><button id="copy">نسخة مقابلة</button><button id="mirror">عكس</button><button id="remove">حذف</button></div></div>
-<p id="status" role="status"></p><button class="red" id="save">تنزيل الموك أب ↓</button><p>معاينة فقط · الطلب على قطع الجيم لسه مش متاح.</p></div></section>
+<p id="status" role="status"></p><button id="buy" class="red" disabled>جاري التحميل</button> <button id="save">تنزيل الموك أب ↓</button><p>السعر للقطعة قبل الشحن.</p></div></section>
 <section id="gallery"><small>03 / GYM GRAPHICS</small><h2>تصميمات الجيم</h2><div id="filter" class="row"></div><p>اضغط على الرسمة لإضافتها. اختار الأمام أو الظهر من المعاينة الأول، وتقدر تجمع أكتر من طبعة.</p><div id="prints" class="grid"></div></section>
 <script>
 const data={
@@ -67,10 +67,10 @@ function draw(){
 function render(){
  for(let id of ['cuts','faces','colors','layers','sizes'])$(id).replaceChildren();
  ['M','L','XL','2XL','3XL'].forEach(n=>button('sizes',n,()=>{size=n;render()},size===n));
- cuts.forEach((k,i)=>button('cuts',names[i],()=>{cut=i;face=0;active=items().at(-1);render();$('studio').scrollIntoView()},cut===i,k));
+ cuts.forEach((k,i)=>button('cuts',names[i]+' · '+prices[i]+' ج',()=>{cut=i;face=0;active=items().at(-1);render();$('studio').scrollIntoView()},cut===i,k));
  ['الأمام','الظهر'].forEach((n,i)=>button('faces',n,()=>{face=i;active=items().at(-1);render()},face===i));
  colors.forEach(([n,h],i)=>{const b=button('colors','',()=>{color=i;render()},i===color);b.title=n;b.setAttribute('aria-label',n);b.style.background=h});
- $('title').textContent=names[cut];$('shade').textContent=colors[color][0];
+ $('buy').textContent=(editing?'حفظ التعديل':'أضف للسلة')+' · '+prices[cut]+' ج';$('title').textContent=names[cut];$('shade').textContent=colors[color][0];
  items().forEach((d,i)=>button('layers',d.name+' '+(i+1),()=>{active=d;render()},active===d));
  $('tools').hidden=!active;if(active){$('width').value=Math.round(active.w/12);$('ink').value=active.ink||'#ffffff';$('amount').textContent=$('width').value+'%'}
  $('status').textContent=active?'راجع حدود الطبعة على القماش قبل الحفظ.':'اختار رسمة من المعرض أو ارفع تصميمك.';draw()
@@ -97,5 +97,56 @@ $('mirror').onclick=()=>{active.flip=!active.flip;active.x=1200-active.x;draw()}
 $('remove').onclick=()=>{items().splice(items().indexOf(active),1);active=items().at(-1);render()};
 $('upload').onchange=async e=>{let f=e.target.files[0];if(!f)return;const img=new Image;img.src=URL.createObjectURL(f);try{await img.decode();add(img,'تصميمك',false)}catch{$('status').textContent='تعذر فتح الصورة'}finally{URL.revokeObjectURL(img.src);e.target.value=''}};
 $('save').onclick=()=>{let a=document.createElement('a');a.download='TEKO-GYM-'+product()+'-'+size+'-'+colors[color][0]+'.png';a.href=cv.toDataURL();a.click()};
-Promise.all(Object.entries(data).map(([k,url])=>{let img=images[k]=new Image;img.src=url;return img.decode()})).then(()=>{render();gallery();if(location.hash==='#gallery')$('gallery').scrollIntoView()}).catch(()=>$('status').textContent='تعذر تحميل الصور، حدّث الصفحة.');
+const prices=[750,550,550,550],editing=new URLSearchParams(location.search).get('edit');
+function dbOpen(){return new Promise((ok,no)=>{
+ const r=indexedDB.open('teko-store-cart',1);
+ r.onupgradeneeded=()=>r.result.createObjectStore('cart');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)
+})}
+async function restore(){
+ if(!editing)return;
+ const db=await dbOpen();
+ const list=await new Promise((ok,no)=>{const r=db.transaction('cart').objectStore('cart').get('saved');r.onsuccess=()=>ok(r.result||[]);r.onerror=()=>no(r.error)});db.close();
+ const row=list.find(i=>i.id===editing);if(!row||!cuts.includes(row.gym))throw Error('القطعة مش موجودة في السلة');
+ cut=cuts.indexOf(row.gym);size=row.size;color=colors.findIndex(c=>c[0]===row.color);
+ for(const d of row.designs){
+  let img=images[d.art];if(!img){img=new Image;img.src=d.src;await img.decode()}
+  drafts[cut][Number(d.view==='back')].push({img,name:d.sourceName,w:d.px,x:d.x*1200,y:d.y*1320,ink:d.gymInk,flip:d.flip})
+ }
+ face=items().length?0:1;active=items().at(-1);render()
+}
+function line(){
+ const designs=[],mockups=[],original=face;
+ for(let i=0;i<2;i++){
+  face=i;draw();mockups.push(cv.toDataURL('image/webp',.93));
+  for(const d of items()){
+   const art=arts.find(k=>images[k]===d.img);
+   let src=art?data[art]:d.src;
+   if(!src){let buf=document.createElement('canvas');buf.width=d.img.width;buf.height=d.img.height;buf.getContext('2d').drawImage(d.img,0,0);src=buf.toDataURL()}
+   if(src.length>15000000)throw Error('حجم التصميم كبير، اختار صورة أصغر');
+   const w=Math.min(40,d.w/13,60*d.img.width/d.img.height);
+   designs.push({kind:'image',src,art,sourceName:d.name,view:i?'back':'front',x:d.x/1200,y:d.y/1320,w:Math.max(2,w),h:Math.max(2,Math.min(60,w*d.img.height/d.img.width)),gymInk:d.ink,flip:d.flip,px:d.w})
+  }
+ }
+ face=original;draw();
+ return {gym:cuts[cut],id:editing||crypto.randomUUID(),size,color:colors[color][0],quantity:1,cords:false,unitPrice:prices[cut],designs,mockups}
+}
+$('buy').onclick=async()=>{
+ $('buy').disabled=true;let db;const previous=face;
+ try{
+ const item=line();item.preview=await (await fetch(item.mockups[previous])).blob();
+ db=await dbOpen();await new Promise((ok,no)=>{
+  const tx=db.transaction('cart','readwrite'),store=tx.objectStore('cart'),r=store.get('saved');
+  tx.oncomplete=ok;tx.onabort=()=>no(Error('تعذر حفظ القطعة في السلة'));
+  r.onsuccess=()=>{
+   const list=r.result||[],index=list.findIndex(i=>i.id===item.id);
+   if(editing&&(index<0||!list[index].gym)){no(Error('القطعة مش موجودة في السلة'));tx.abort();return}
+   if(index<0)list.push(item);else{item.quantity=list[index].quantity;list[index]=item}
+   if(list.length>6||list.reduce((n,i)=>n+i.quantity,0)>100||list.reduce((n,i)=>n+i.designs.length,0)>32){no(Error('حد السلة ٦ تخصيصات و٣٢ طبعة و١٠٠ قطعة'));tx.abort();return}
+   store.put(list,'saved')
+  }
+ });location.assign('./#cart')
+ }catch(e){face=previous;draw();$('status').textContent=e.message;$('buy').disabled=false}finally{db?.close()}
+};
+
+Promise.all(Object.entries(data).map(([k,url])=>{let img=images[k]=new Image;img.src=url;return img.decode()})).then(async()=>{render();gallery();await restore();$("buy").disabled=false;if(location.hash==='#gallery')$('gallery').scrollIntoView()}).catch(()=>$('status').textContent='تعذر تحميل الصور، حدّث الصفحة.');
 </script></html>
