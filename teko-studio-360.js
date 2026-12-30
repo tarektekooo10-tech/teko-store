@@ -2538,7 +2538,9 @@ function validDesign(d){
   (d.kind!=="image"||(typeof d.src==="string"&&d.src.length<16000000&&
   (/^data:image\/(png|jpeg|webp|gif);base64,/i.test(d.src)||/^(?:\.\/)?assets\//.test(d.src))));
 }
+const gymNames={hood:'هودي جيم',oversize:'تيشيرت جيم أوفرسايز',short:'كومبريشن نص كم',long:'كومبريشن كم طويل'};
 function validItem(item){
+ if(item?.gym&&(!Object.hasOwn(gymNames,item.gym)||item.unitPrice!==(item.gym==='hood'?750:550)||item.mockups?.length!==2))return false;
  return !!item&&typeof item.id==="string"&&
   (COLORS.some(c=>c[0]===item.color)||["أبيض","زيتي","برجندي","كحلي","رمادي","بيج","بني"].includes(item.color))&&Object.hasOwn(SIZES,item.size)&&
   Number.isSafeInteger(item.quantity)&&item.quantity>0&&item.quantity<=100&&
@@ -2580,9 +2582,9 @@ function renderCart(){
   const image=document.createElement("img");image.className="cart-line-img";image.alt="معاينة الهودي "+item.color;
   image.loading="lazy";image.src=imageFor(item);
   const body=document.createElement("div");body.className="cart-line-body";
-  const title=document.createElement("h3");title.textContent="Oversize Hoodie — "+item.color+(COLORS.some(c=>c[0]===item.color)?"":" · اختار لون متاح من تعديل");
+  const title=document.createElement("h3");title.textContent=(gymNames[item.gym]||"Oversize Hoodie")+" — "+item.color+(COLORS.some(c=>c[0]===item.color)?"":" · اختار لون متاح من تعديل");
   const meta=document.createElement("div");meta.className="cart-line-meta";
-  meta.textContent=cordName(item.cords)+" · المقاس "+item.size+" · "+item.designs.length+" عناصر طباعة · القطعة "+money(item.unitPrice);
+  meta.textContent=(item.gym?"TEKO GYM":cordName(item.cords))+" · المقاس "+item.size+" · "+item.designs.length+" عناصر طباعة · القطعة "+money(item.unitPrice);
   const qWrap=document.createElement("div");qWrap.className="cart-quantity";
   const label=document.createElement("label");label.textContent="الكمية";
   const input=document.createElement("input");input.type="number";input.min="1";input.max="100";
@@ -2596,9 +2598,9 @@ function renderCart(){
   });
   qWrap.append(label,input);
   const actions=document.createElement("div");actions.className="cart-line-buttons";
-  actions.append(makeButton("تعديل التصميم",()=>editItem(item.id)),
+  actions.append(makeButton("تعديل التصميم",()=>item.gym?location.assign("gym.html?edit="+encodeURIComponent(item.id)):editItem(item.id)),
    makeButton("حذف",async()=>{
-    if(!confirm("حذف هذا الهودي من السلة؟"))return;
+    if(!confirm("حذف القطعة دي من السلة؟"))return;
     try{await save(items.filter(x=>x.id!==item.id));if(editingId===item.id)editingId=null}
     catch(e){notify("تعذر حذف التصميم من السلة")}
    }));
@@ -2685,7 +2687,7 @@ function route(){
  if(routeName==="checkout")setTimeout(()=>$("checkout").scrollIntoView({behavior:"smooth",block:"start"}),120);
 }
 function designInfo(d){
- return {...heartDetails(d),rotationDegrees:rotationOf(d),view:d.view,viewArabic:VIEW_NAMES[d.view],kind:d.kind,name:String(d.sourceName||"").slice(0,60),
+ return {...(d.px?{ink:d.gymInk,mirror:d.flip,asset:d.art,previewWidth:d.px}:{}),...heartDetails(d),rotationDegrees:rotationOf(d),view:d.view,viewArabic:VIEW_NAMES[d.view],kind:d.kind,name:String(d.sourceName||"").slice(0,60),
   text:d.kind==="text"?String(d.text||"").slice(0,90):null,
   widthCm:+Number(d.w).toFixed(2),heightCm:+Number(d.h).toFixed(2),
   x:+Number(d.x).toFixed(4),y:+Number(d.y).toFixed(4),
@@ -2697,11 +2699,11 @@ function payload(code){
   code,created:new Date().toISOString(),...TekoQuote.data(subtotal()),
   customer:{name:$("customerName").value.trim(),phone:$("customerPhone").value.trim(),
    address:$("address").value.trim(),notes:$("notes").value.trim()},
-  item:{name:"Oversize Hoodie Cart",color:items.length===1?items[0].color:"متنوع",
+  item:{name:items.some(i=>i.gym)?(items.length===1?gymNames[items[0].gym]:"TEKO Mixed Cart"):"Oversize Hoodie Cart",color:items.length===1?items[0].color:"متنوع",
    size:items.length===1?items[0].size:"متعدد",quantity:qty,
    unitPrice:Math.round(subtotal()/qty),totalBeforeShipping:total},
   designs:items.flatMap((item,i)=>item.designs.map(d=>({...designInfo(d),itemIndex:i+1}))),
-  items:items.map((item,i)=>({number:i+1,color:item.color,cords:item.cords!==false,hood:cordName(item.cords),size:item.size,quantity:item.quantity,
+  items:items.map((item,i)=>({number:i+1,...(item.gym?{name:gymNames[item.gym],gym:item.gym}:{}),color:item.color,cords:item.cords!==false,hood:gymNames[item.gym]||cordName(item.cords),size:item.size,quantity:item.quantity,
    unitPrice:item.unitPrice,total:item.unitPrice*item.quantity,designs:item.designs.map(designInfo)})),
   print:{maxWidthCm:40,maxHeightCm:60,warning:"Approximate print locations; confirm production placements."},
  };
@@ -2713,6 +2715,16 @@ async function bundleCart(code,data){
  try{
   for(let i=0;i<items.length;i++){
    const item=items[i],part=String(i+1).padStart(2,"0");
+   if(item.gym){
+    const prefix="hoodies/"+part+"-"+item.size+"/";
+    for(const [j,src] of [...item.mockups,...item.designs.map(d=>d.src)].entries()){
+     if(!/^data:image\/(png|webp|jpeg);base64,/.test(src))throw Error("ملف الجيم غير صالح");
+     const blob=await (await fetch(src)).blob();
+     files.push({name:prefix+(j<2?"mockups/"+["front","back"][j]:"artwork-original/"+(j-1))+"."+blob.type.split("/")[1],blob});
+    }
+    files.push({name:prefix+"details.json",blob:new Blob([JSON.stringify(data.items[i],null,2)],{type:"application/json"})});
+    continue
+   }
    color=COLORS.find(c=>c[0]===item.color)||COLORS[0];
    cords=item.cords!==false;size=item.size;designs=item.designs.map(d=>({...d}));
    if(hasErrors())throw Error("تخصيص رقم "+(i+1)+" خارج مساحة الطباعة المسموحة");
@@ -2735,7 +2747,7 @@ async function bundleCart(code,data){
  files.push({name:"order/details.json",blob:new Blob([JSON.stringify(data,null,2)],{type:"application/json"})});
  const instructions="TEKO STORE | رقم الطلب: "+code+"\nعدد التخصيصات: "+items.length+
   (data.coupon?"\n"+TekoQuote.line(data.coupon.subtotal):"")+"\nإجمالي القطع: "+data.item.quantity+"\nالإجمالي قبل الشحن: "+data.item.totalBeforeShipping+
-  " جنيه\nالمجلدات داخل hoodies تحتوي صور الموكاب وملفات الطباعة الأصلية لكل هودي.\n";
+  " جنيه\nالمجلدات داخل hoodies تحتوي صور الموكاب وملفات الطباعة الأصلية لكل قطعة.\n";
  files.push({name:"order/README-ar.txt",blob:new Blob([instructions],{type:"text/plain;charset=utf-8"})});
  cloudMessage("جاري تجميع ملفات السلة في ZIP...");
  const zip=await window.TEKO_PACKAGE.bundle(files);
@@ -2743,7 +2755,7 @@ async function bundleCart(code,data){
  return zip;
 }
 function message(code,url){
- const list=items.map((i,n)=>(n+1)+". "+i.color+" · "+cordName(i.cords)+" / "+i.size+" × "+i.quantity+
+ const list=items.map((i,n)=>(n+1)+". "+i.color+" · "+(gymNames[i.gym]||cordName(i.cords))+" / "+i.size+" × "+i.quantity+
   " · "+money(i.quantity*i.unitPrice)+" · "+i.designs.length+" عناصر طباعة");
  return ["🛍️ طلب سلة جديد — TEKO STORE","رقم الطلب: "+code,
   "الاسم: "+$("customerName").value.trim(),"الهاتف: "+$("customerPhone").value.trim(),
@@ -2753,7 +2765,7 @@ function message(code,url){
   "الإجمالي المبدئي قبل الشحن: "+money(amount()),
   "عنوان الاستلام: "+($("address").value.trim()||"غير محدد"),
   "ملاحظات: "+($("notes").value.trim()||"لا يوجد"),
-  url?"📦 رابط ZIP يشمل ملفات كل الهوديز:\n"+url+
+  url?"📦 رابط ZIP يشمل ملفات كل القطع:\n"+url+
    "\nالرابط خاص بهذا الطلب ومؤقت؛ لا تشاركه خارج فريق المتجر.":
    "📎 حمل ملف TEKO-ORDER-"+code+".zip وأرفقه في واتساب كمستند Document.",
   "الطلب مبدئي وليس دفعًا مؤكدًا."].join("\n");
