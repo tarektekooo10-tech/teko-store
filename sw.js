@@ -1,5 +1,5 @@
 /* TEKO STORE auto-update service worker (network-first, no customer data cached).
-   TEKO_BUILD_REV: b1d515e3519d571a6e73b99ba20ee133372810f0
+   TEKO_BUILD_REV: 3089ae0be39ce28798ace494c23433856e9dfbee
    This build marker is updated by the release workflow after every source push. */
 self.addEventListener("install",()=>{
   self.skipWaiting();
