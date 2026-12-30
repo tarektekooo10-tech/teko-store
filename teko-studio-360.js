@@ -66,7 +66,7 @@ const Garment=(()=>{
 const {sin,cos,PI,abs,sqrt,exp,pow,min,max,hypot}=Math, tau=2*PI;
 const angles={front:0,left:PI/2,back:PI,right:-PI/2};
 const bell=x=>exp(-x*x),sp=(v,n)=>Math.sign(v)*pow(abs(v),n);
-const pts=[],tris=[];
+const pts=[],tris=[],hoodRim=[];
 function surface(m,n,part,fn,closed=true){
  const start=pts.length;
  for(let j=0;j<=n;j++)for(let i=0;i<=m;i++){
@@ -155,6 +155,7 @@ function cowl(){
   const shadow=shade*(1-.17*back*bell(x/2)-.09*bell((v-.4)*180));
   return [x/1122,y/1122,z/1122,shadow];
  }
+ for(let j=0;j<160;j++)hoodRim.push(point(j/160,.28).slice(0,3));
  surface(160,40,8,(u,v)=>point(u,v*.28));
  surface(160,108,7,(u,v)=>point(u,.28+v*.72));
 }
@@ -482,7 +483,7 @@ function gpu(...args){
  try{if(driver===undefined)driver=createDriver();return driver&&driver(...args)}
  catch(err){console.warn('Using CPU garment rendering',err);driver=null;return false}
 }
-return {angles,draw,still,gpu,ready,get loaded(){return loaded}};
+return {angles,draw,still,gpu,ready,hoodRim,get loaded(){return loaded}};
 })();
 
 
@@ -2261,8 +2262,46 @@ function tekoLightStudio(src,tint,yaw=0,pitch=0,zoom=1,offset=0){
  }
 }
 
+// Separate the neck imprint from the chest before projecting either surface.
+function orbitPrints(ctx,face,items,fit,inks){
+ ctx.clearRect(0,0,1122,1402);
+ const lining=d=>d.view==='front'&&getBounds(d,fit).y+getBounds(d,fit).h/2<.204;
+ const inside=face==='front'?items.filter(lining):[];
+ if(inside.length){
+  const sheet=document.createElement('canvas');
+  sheet.width=840;sheet.height=456;
+  const p=sheet.getContext('2d');p.scale(3,3);p.translate(-421,-112);
+  drawInk(p,null,'front',true,2,inside,fit);inks.lining=sheet
+ }
+ drawInk(ctx,null,face,true,1,inside.length?items.filter(d=>!lining(d)):items,fit);
+ inks[face]=ctx.getImageData(0,0,1122,1402)
+}
+function liningView(cv,sheet,yaw,pitch,zoom,pan,offset){
+ if(!sheet)return;
+ const C=Math.cos(yaw),S=Math.sin(yaw),ct=Math.cos(pitch),st=Math.sin(pitch);
+ const facing=C*ct+.42*st;
+ if(facing<=.08||ct<0||C<.05)return;
+ const k=cv.width*zoom,ox=cv.width/2+k*offset,oy=cv.height/2+k*pan;
+ const p=cv.getContext('2d');
+ p.save();p.beginPath();
+ for(const [x,y,z] of Garment.hoodRim){
+  p.lineTo(ox+k*(x*C-z*S),oy+k*((y-.625)*ct+(x*S+z*C)*st))
+ }
+ p.closePath();p.clip();
+ const scale=k/1122,depth=-90;
+ p.translate(ox-scale*depth*S,oy+scale*((188-.625*1122)*ct+depth*C*st));
+ p.transform(scale*C,scale*S*st,-.42*scale*S,scale*(ct+.42*C*st),0,0);
+ p.globalAlpha=Math.min(1,(facing-.08)*4);
+ p.imageSmoothingEnabled=true;p.imageSmoothingQuality='high';
+ p.drawImage(sheet,-140,-76,280,152);p.restore()
+}
 function orbitControls(cv,options){
- let yaw=0,pitch=0,zoom=1,pan=0,offset=0,frame=0,drag=null;
+ let yaw=0,pitch=0,zoom=1,pan=0,offset=0,frame=0,drag=null,focused=false;
+ function leaveFocus(){
+  if(!focused)return;
+  focused=false;zoom=1;
+  const slider=cv.closest('dialog')?.querySelector('input[type=range]');if(slider)slider.value=1
+ }
  const touches=new Map(),bound=(v,n)=>Math.max(-n,Math.min(v,n));
  function paint(fast=false){
   cancelAnimationFrame(frame);
@@ -2274,6 +2313,7 @@ function orbitControls(cv,options){
    if(fast)args[3]=Math.min(width,768);
    Garment.draw(cv,...args);
   }
+  liningView(cv,o.inks?.lining,yaw,pitch,zoom,pan,offset);
   tekoLightStudio(cv,o.tint,yaw,pitch,zoom,offset);
  }
  function refresh(){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>paint(true))}
@@ -2300,13 +2340,13 @@ function orbitControls(cv,options){
  cv.onkeydown=e=>{
   if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home'].includes(e.key))return;
   e.preventDefault();
-  if(e.key==='Home')yaw=pitch=pan=offset=0;
+  if(e.key==='Home'){leaveFocus();yaw=pitch=pan=offset=0}
   if(e.key==='ArrowLeft')yaw+=.18;if(e.key==='ArrowRight')yaw-=.18;
   if(e.key==='ArrowUp')pitch-=.18;if(e.key==='ArrowDown')pitch+=.18;
   paint()
  };
- cv.ondblclick=()=>{yaw=pitch=pan=offset=0;paint()};
- return {paint,face(v){yaw=Garment.angles[v];pitch=pan=offset=0;paint()},scale(v,quick=false){zoom=+v;pan=offset=0;quick?refresh():paint()}}
+ cv.ondblclick=()=>{leaveFocus();yaw=pitch=pan=offset=0;paint()};
+ return {paint,lining(){focused=true;zoom=2.5;yaw=offset=0;pitch=.16;pan=.373;paint()},face(v){leaveFocus();yaw=Garment.angles[v];pitch=pan=offset=0;paint()},scale(v,quick=false){zoom=+v;offset=0;pan=focused ? .62*(1-1/zoom) : 0;if(zoom===1)focused=false;quick?refresh():paint()}}
 }
 
 (()=>{
@@ -2348,9 +2388,15 @@ function orbitControls(cv,options){
    const buffer=document.createElement('canvas');buffer.width=1122;buffer.height=1402;
    const p=buffer.getContext('2d',{willReadFrequently:true});
    for(const face of new Set(designs.map(d=>d.view))){
-    p.clearRect(0,0,1122,1402);drawInk(p,null,face,true);
-    inks[face]=p.getImageData(0,0,1122,1402)
+    orbitPrints(p,face,designs,size,inks)
    }
+   let focus=modal.querySelector('.liningFocus');
+   if(!focus){
+    focus=document.createElement('button');focus.className='liningFocus';focus.type='button';focus.textContent='داخل الكابيشو';
+    focus.onclick=()=>{slider.value='2.5';orbit.lining()};
+    modal.querySelector('nav').after(focus)
+   }
+   focus.hidden=!inks.lining;
    sync();modal.showModal();slider.value=1;orbit.scale(1,true);orbit.face(view);
   }catch(err){inks={};notify('تعذّر تجهيز المعاينة. اتأكد إن كل التصميمات اتحمّلت.');console.error(err)}
   finally{btn.disabled=false}
@@ -2828,6 +2874,8 @@ document.querySelectorAll("[data-product-color]").forEach(button=>button.addEven
  #wt360 .wtRow{margin:6px 0;gap:5px}
  #wt360 .wtRow button{flex:1;padding:7px 2px}
  #wt360 .wtRow:first-child button{flex:none;padding-inline:12px}
+ #wt360 button.liningFocus,#orbit360 button.liningFocus{width:100%;padding:5px 8px;min-height:34px;margin-top:5px;color:#fff;background:#77182b;border:1px solid #c53954;font-weight:800}
+ #orbit360 button.liningFocus[hidden]{display:none}
  #wt360 .wtHint{text-align:center;margin:4px 0}
  #wt360 canvas{width:min(100%,41dvh);height:auto;display:block;aspect-ratio:1122/1402;touch-action:none;cursor:grab}
  #wt360 .tekoSpinRoom{width:min(100%,41dvh)}
@@ -2889,9 +2937,7 @@ document.querySelectorAll("[data-product-color]").forEach(button=>button.addEven
    buf.width=1122;buf.height=1402;
    const ctx=buf.getContext('2d',{willReadFrequently:true});
    for(const face of new Set(m.designs.map(d=>d.view))){
-    ctx.clearRect(0,0,1122,1402);
-    drawInk(ctx,null,face,true,1,m.designs,m.size);
-    inks[face]=ctx.getImageData(0,0,1122,1402)
+    orbitPrints(ctx,face,m.designs,m.size,inks)
    }
    const spin=orbitControls(cv,()=>({tint:pick[1],cord:m.cords!==false,inks})),faces=el('div','wtRow'),zoom=el('input'),label=el('label','','تكبير');
    for(const [k,v] of Object.entries(VIEW_NAMES))faces.append(button(v,()=>spin.face(k)));
@@ -2900,7 +2946,9 @@ document.querySelectorAll("[data-product-color]").forEach(button=>button.addEven
    label.append(zoom);
    status.textContent=m.color+' · '+m.size+' · اسحب في أي اتجاه لتدوير الهودي';
    const customize=button('خصّص التصميم',()=>{pop.close();return apply(row,false)},'wtRed');
-   pop.append(cv,faces,label,customize);
+   pop.append(cv,faces);
+   if(inks.lining)pop.append(button('داخل الكابيشو',()=>{zoom.value='2.5';spin.lining()},'liningFocus'));
+   pop.append(label,customize);
    spin.face(m.view)
   }catch(err){status.textContent='تعذّر عرض الموكاب. اقفل المعاينة وحاول تاني.'}
  }
