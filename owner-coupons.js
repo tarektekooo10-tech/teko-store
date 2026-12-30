@@ -2,6 +2,14 @@
  const el=id=>document.getElementById(id),form=el('offerForm'),list=el('offerList'),msg=el('offerMessage');
  const egp=n=>Number(n).toLocaleString('ar-EG')+' ج.م';
  const date=t=>new Date(t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',dateStyle:'short',timeStyle:'short'});
+ const cap=form.elements.cap,enabled=form.elements.enabled;
+ cap.required=true;cap.placeholder='مثلاً 10';cap.step='1';
+ cap.parentElement.firstChild.textContent='عدد الاستخدامات المتاحة لكل العملاء (مطلوب)';
+ enabled.defaultChecked=true;enabled.checked=true;
+ enabled.parentElement.lastChild.textContent=' تفعيل الكود تلقائيًا عند بداية العرض';
+ const hint=document.createElement('p');
+ hint.textContent='كل طلب مسجّل بيحسب استخدام واحد مهما كان عدد القطع. الكود بيقف عند الحد، وزيادة الحد لكود مفعّل بتسمح باستخدامه من جديد.';
+ form.before(hint);
  let serial=0,busy=false;
  function draw(rows){
   list.replaceChildren();
@@ -16,8 +24,17 @@
    line('div','من '+date(c.starts)+(c.ends?' حتى '+date(c.ends):' · بدون انتهاء'));
    line('div','قيمة الطلبات '+egp(c.orders)+' · التوفير '+egp(c.saved));
    line('b','قيمة الطلبات المسلّمة '+egp(c.sales));
+   const spent=c.cap!=null&&c.uses>=c.cap;
+   line('div',c.cap==null?'حدّد عدد الاستخدامات قبل إعادة التفعيل':'المتبقي '+Math.max(0,c.cap-c.uses)+' طلب');
+   const edit=line('form',''),label=document.createElement('label'),limit=document.createElement('input'),save=document.createElement('button');
+   label.textContent='تعديل إجمالي الاستخدامات ';
+   limit.type='number';limit.required=true;limit.min=String(Math.max(1,c.uses));limit.max=cap.max;limit.step='1';limit.value=c.cap??'';limit.style.width='100%';
+   label.append(limit);save.textContent='حفظ العدد';save.type='submit';edit.append(label,save);
+   edit.onsubmit=e=>{e.preventDefault();send('limit',{code:c.code,cap:limit.value})};
    const actions=line('div','');
    const toggle=document.createElement('button');toggle.textContent=c.enabled?'إيقاف':'تفعيل';
+   toggle.disabled=!c.enabled&&(spent||!c.cap);
+   if(spent)line('div','نفد العدد. ارفع الحد لو حابب تسمح بطلبات إضافية.');
    toggle.onclick=()=>send('switch',{code:c.code,enabled:!c.enabled});
    const copy=document.createElement('button');copy.className='alt';copy.textContent='نسخ الكود';
    copy.onclick=async()=>{try{await navigator.clipboard.writeText(c.code);msg.textContent='تم نسخ '+c.code}catch{msg.textContent=c.code}};
@@ -35,7 +52,7 @@
    if(op==='create'){form.reset();limits()}
    msg.textContent=op==='list'?'':op==='create'?'تم إنشاء '+payload.code+(payload.enabled?' حسب المواعيد المحددة':' وهو متوقف'):'تم تحديث '+payload.code;
   }catch(e){
-   if(seq===serial)msg.textContent=e.code==='23505'?'الكود مستخدم قبل كده. اختار اسم مختلف.':e.code==='23514'?'راجع القيمة وتاريخ الانتهاء.':'تعذّر تحديث الأكواد. راجع الاتصال وجلسة المالك ثم حدّث القائمة.';
+   if(seq===serial)msg.textContent=e.code==='23505'?'الكود مستخدم قبل كده. اختار اسم مختلف.':e.code==='23514'?'راجع العدد والقيمة وتاريخ الانتهاء. العدد ماينفعش يقل عن الاستخدامات المسجّلة.':'تعذّر تحديث الأكواد. راجع الاتصال وجلسة المالك ثم حدّث القائمة.';
   }finally{if(seq===serial){busy=false;form.querySelector('fieldset').disabled=false}}
  }
  function limits(){form.elements.amount.max=form.elements.kind.value==='percent'?100:99999999}
