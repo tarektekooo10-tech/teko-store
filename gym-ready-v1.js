@@ -4,18 +4,18 @@ const p=(k,w,y,x=600,rotation=0,ink=null,flip=false)=>({img:images[k],name:title
 const pair=(k,w,y,x,a,ink)=>[p(k,w,y,x,a,ink),p(k,w,y,1200-x,-a,ink,true)];
 const looks=[];
 function look(c,n,f=[],b=[],cover=0,col=8){looks.push({c,n,s:[f,b],cover,col})}
-look(0,'الصمت',[p('silence',530,784)]);
-for(const [n,k,w,y,s] of [['الشوك الأحمر','thorns',510,700,'vine'],['الفارس','knight',343,780,'cross'],['الأجنحة','wings',535,696,'flame'],['الفولاذ','steel',505,707,'chain'],['القلب الشوكي','spine',452,767,'web']])
- look(0,n,[p(k,w,y),...pair(s,132,857,238,29)]);
-look(0,'الشعار الفضّي',[p('word',390,686)],[p('crest',408,736)]);
-for(const col of [8,0])look(2,'القبضة • '+colors[col][0],[p('grip',162,472,435)],[p('reach',473,696)],1,col);
-look(3,'درع الشوك',[p('razor',410,574)],[p('barb',362,581),...pair('spike',94,494,323,22)]);
-look(3,'قرون فضية',[],[p('stag',298,592)],1);
-look(3,'مخالب فضية',[],[p('claws',193,394),...pair('talon',118,521,316,24)],1);
-look(3,'العنكبوت',[p('crawler',195,556)]);
-for(const [k,w,y] of [['dagger',596,572],['skull',551,645],['inferno',564,601],['violet',596,558],['symbiote',577,648]])look(1,titles[arts.indexOf(k)],[],[p(k,w,y)],1);
-for(const k of ['fang','scar','slate'])look(1,titles[arts.indexOf(k)],[p(k,411,522)]);
-for(const [n,f,b,s] of [['الجمر','ember','armor','spark'],['الجليد','frost','ice','blade'],['النار','burn','fire','slice']])look(2,n,[p(f,493,471),...pair(s,123,481,228,17)],[p(b,b==='fire'?338:453,575),...pair(s,123,481,228,17)],1);
+look(0,'الصمت',[p('silence',589,792)]);
+for(const [n,k,w,y,s] of [['الشوك الأحمر','thorns',534,699,'vine'],['الفارس','knight',395,779,'cross'],['الأجنحة','wings',596,690,'flame'],['الفولاذ','steel',518,708,'chain'],['القلب الشوكي','spine',551,787,'web']])
+ look(0,n,[p(k,w,y),...pair(s,155,851,236,29)]);
+look(0,'الشعار الفضّي',[p('word',451,675)],[p('crest',445,723)]);
+for(const col of [8,0])look(2,'القبضة • '+colors[col][0],[p('grip',162,472,435)],[p('reach',570,713)],1,col);
+look(3,'درع الشوك',[p('razor',493,600)],[p('barb',469,534),...pair('spike',136,466,310,22)]);
+look(3,'قرون فضية',[],[p('stag',377,595)],1);
+look(3,'مخالب فضية',[],[p('claws',275,402),...pair('talon',159,504,310,24)],1);
+look(3,'العنكبوت',[p('crawler',235,553)]);
+for(const [k,w,y] of [['dagger',738,582],['skull',695,680],['inferno',703,639],['violet',745,572],['symbiote',670,653]])look(1,titles[arts.indexOf(k)],[],[p(k,w,y)],1);
+for(const k of ['fang','scar','slate'])look(1,titles[arts.indexOf(k)],[p(k,510,519)]);
+for(const [n,f,b,s] of [['الجمر','ember','armor','spark'],['الجليد','frost','ice','blade'],['النار','burn','fire','slice']])look(2,n,[p(f,622,483),...pair(s,181,492,210,22)],[p(b,b==='fire'?448:b==='ice'?564:646,b==='armor'?513:605),...pair(s,181,492,210,22)],1);
 const split=looks.length;
 look(0,'Crimson Code',[p('crawler',129,671,748,0,'#ffe2c7'),...pair('vine',110,838,242,29,'#ffe2c7')],[p('dagger',410,721,600,0,'#ffe2c7')],1,1);
 look(0,'Steel Angel',[p('wings',495,707,600,0,'#132939')],[p('spine',380,716,600,0,'#132939')],0,6);
@@ -38,6 +38,15 @@ function use(l){
  if(drafts[l.c].some(v=>v.length)&&!confirm('هتستبدل التعديلات الحالية على نفس القصّة. تكمّل؟'))return;
  swap=null;$('hint').hidden=true;cut=l.c;color=l.col;face=l.cover;drafts[cut]=l.s.map(v=>v.map(d=>({...d})));active=items().at(-1);render();$('studio').scrollIntoView()
 }
+const photoIds=['h0','h1','h2','h3','h4','h5','h6','t2 t1','t0','0 1','2','3','4','5','6 9','7','8','10','11','12','13','15 14','16 17','18 19'];
+const packs=new Map();
+function photos(id){
+ const pack=id.startsWith('h')?(+id[1]<4?0:1):id.startsWith('t')?1:+id<5?5:+id<9?2:+id<14?3:4;
+ if(!packs.has(pack))packs.set(pack,fetch('gym-photo'+pack+'.json').then(r=>{
+ if(!r.ok)throw Error('Photo pack '+pack);return r.json()
+ }).catch(err=>{packs.delete(pack);throw err}));
+ return packs.get(pack).then(data=>data[id])
+}
 function catalogue(){
  for(let id of ['styles','fits','cards'])$(id).replaceChildren();
  ['تصميمات جاهزة','ملابس سادة'].forEach((n,i)=>button('styles',n,()=>{cat=i?2:0;fit=-1;catalogue()},i?cat===2:cat!==2));
@@ -55,9 +64,39 @@ function catalogue(){
  card.querySelector('span').textContent=names[l.c]+' · '+prices[l.c]+' ج';
  const poster=card.querySelector('.poster');
  poster.querySelector('small').textContent=l.cover?'الظهر':'الأمام';
- function posterDraw(){if(poster.isConnected)poster.append(compose(l.c,l.col,l.cover,l.s[l.cover],.4))}
+ const ids=photoIds[i]?.split(' ');
+ let current=l,started=false;
+ function fallback(){if(poster.isConnected)poster.append(compose(l.c,l.col,l.cover,l.s[l.cover],.75))}
+ function posterDraw(){
+ if(started||!poster.isConnected)return;started=true;
+ if(!ids||typeof fetch!=='function')return fallback();
+ photos(ids[0]).then(data=>{
+ if(!poster.isConnected||!data?.match(/^data:image[/](jpeg|webp);base64,/))return fallback();
+ const pic=document.createElement('img'),label=poster.querySelector('small');
+ poster.style.background='#0a0a0c';
+ pic.style.cssText='display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:contain';
+ pic.alt=l.n;pic.onerror=()=>{pic.remove();fallback()};pic.src=data;poster.prepend(pic);
+ if([6,10,12].includes(i))label.textContent='الأمام والظهر';
+ if(ids.length===2){
+ const switcher=document.createElement('button');
+ switcher.style.cssText='position:absolute;bottom:6px;left:6px;font-size:12px;padding:5px 10px;border-radius:24px;background:#111118dd';
+ let index=0;
+ const update=()=>{switcher.textContent=i===14?'صورة '+(index?1:2):current.cover?'شوف الأمام':'شوف الظهر'};
+ update();switcher.onclick=async e=>{
+ e.stopPropagation();switcher.disabled=true;
+ try{
+ const next=1-index,src=await photos(ids[next]);
+ if(!src?.startsWith('data:image/jpeg;base64,'))return;
+ index=next;pic.src=src;
+ if(i!==14){current={...l,cover:index?1-l.cover:l.cover};label.textContent=current.cover?'الظهر':'الأمام'}
+ update()
+ }catch{switcher.textContent='حاول تاني'}finally{switcher.disabled=false}
+ };poster.append(switcher)
+ }
+ }).catch(fallback)
+ }
  if(typeof IntersectionObserver==='function'){let ob=new IntersectionObserver(a=>{if(a[0].isIntersecting){posterDraw();ob.disconnect()}},{rootMargin:'400px'});ob.observe(poster)}else posterDraw();
- poster.onclick=()=>show(l);button('act'+i,'معاينة 360°',()=>show(l),null);button('act'+i,'عدّل التصميم',()=>use(l),null).className='red'
+ poster.onclick=()=>show(current);button('act'+i,'معاينة 360°',()=>show(current),null);button('act'+i,'عدّل التصميم',()=>use(current),null).className='red'
  })
 }
 const dialog=$('viewer'),screen=$('spin');
@@ -102,8 +141,8 @@ function rotateModel(canvas,c,skins,side){
  const [top,h,sx]=maps[j],v=[];
  for(let i=0;i<profile.length;i++){
  let [t,r,d,b=0]=profile[i],row=[];
- for(let k=0;k<=40;k++){
- let a=pi*(k/40-.5),u=Math.sin(a),z=Math.cos(a),x=m*b+u*r;
+ for(let k=0;k<=64;k++){
+ let a=pi*(k/64-.5),u=Math.sin(a),z=Math.cos(a),x=m*b+u*r;
  row.push([x,(t-.5)*[982,1070,1070,944][c],(j?-1:1)*z*d+(m?16*t:0),600+(j?-1:1)*x*sx,top+t*h,u,z])
  }
  v.push(row)
@@ -114,8 +153,14 @@ function rotateModel(canvas,c,skins,side){
  const g=canvas.getContext('2d');
  function frame(){
  raf=0;if(stop)return;
- const N=dragging?480:960;
+ const N=dragging?640:1280;
  if(canvas.width!==N)canvas.width=canvas.height=N;
+ if(Math.abs(Math.sin(yaw))<1e-6&&Math.abs(tilt)<1e-6){
+ const j=Math.cos(yaw)<0?1:0,[top,h]=maps[j],scale=N*zoom*[982,1070,1070,944][c]/1280/h;
+ g.clearRect(0,0,N,N);g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';
+ g.drawImage(skins[j],N/2-600*scale,N/2-(top+h/2)*scale,1200*scale,1320*scale);
+ $('degrees').textContent=j?'180°':'0°';return
+ }
  const img=g.createImageData(N,N),buf=img.data,depth=new Float32Array(N*N).fill(-1e5),S=N*zoom/1280;
  const cos=Math.cos(yaw),sin=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
  function tri(A,B,C,src){
@@ -126,9 +171,13 @@ function rotateModel(canvas,c,skins,side){
  let i=((X-x)*f-(Y-y)*d)/det,j=((Y-y)*b-(X-x)*e)/det,k=1-i-j;
  if(i<-.00001||j<-.00001||k<-.00001)continue;
  let idx=Y*N+X,z=k*A[2]+i*B[2]+j*C[2];if(depth[idx]>z)continue;
- let n=4*(Math.round(k*A[4]+i*B[4]+j*C[4])*1200+Math.round(k*A[3]+i*B[3]+j*C[3]));
- if(src[n+3]<245)n=cloth[src===tex[0]?0:1];depth[idx]=z;let q=4*idx,l=k*A[5]+i*B[5]+j*C[5];
- buf[q]=src[n]*l;buf[q+1]=src[n+1]*l;buf[q+2]=src[n+2]*l;buf[q+3]=255
+ const U=k*A[3]+i*B[3]+j*C[3],V=k*A[4]+i*B[4]+j*C[4],u=U|0,v=V|0;
+ let n=4*(v*1200+u),a=U-u,fy=V-v;
+ if(src[n+3]<245||src[n+4807]<245){n=cloth[src===tex[0]?0:1];a=fy=0}
+ depth[idx]=z;let q=4*idx,l=k*A[5]+i*B[5]+j*C[5];
+ const tl=(1-a)*(1-fy)*l,tr=a*(1-fy)*l,bl=(1-a)*fy*l,br=a*fy*l;
+ for(let ch=0;ch<3;ch++,n++)buf[q+ch]=src[n]*tl+src[n+4]*tr+src[n+4800]*bl+src[n+4804]*br;
+ buf[q+3]=255
  }
  }
  for(let {v,j,m} of mesh){
@@ -136,7 +185,7 @@ function rotateModel(canvas,c,skins,side){
  for(let row of v){
  const r=row.map(([x,y,z,u,w,a,b])=>{
  let Z=z*cos-x*sin,n=(j?-1:1)*b*cos-a*sin;
- return [N/2+(x*cos+z*sin)*S,N/2+(y*ct-Z*st)*S,Z*ct+y*st,u,w,.69+.34*Math.max(0,n)-.08*(a*cos+(j?-1:1)*b*sin)]});
+ return [N/2+(x*cos+z*sin)*S,N/2+(y*ct-Z*st)*S,Z*ct+y*st,u,w,.73+.31*Math.max(0,n)+.07*Math.pow(1-Math.abs(n),4)-.09*(a*cos+(j?-1:1)*b*sin)]});
  if(prev)for(let k=1;k<r.length;k++){
  tri(prev[k-1],prev[k],r[k],tex[j]);tri(prev[k-1],r[k],r[k-1],tex[j])
  }
